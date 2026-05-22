@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/stories.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+
+        <div class="stories-header">
+            <a href="/stories" class="btn btn-secondary">← Stories</a>
+        </div>
+
+        <div th:if="${errorMsg}" class="alert-info" th:text="${errorMsg}"></div>
+
+        <div class="story-detail">
+            <div class="story-meta-row">
+                <span class="jlpt-badge"
+                      th:classappend="${story.difficultyLevel == 1} ? 'jlpt-n5' : (${story.difficultyLevel == 2} ? 'jlpt-n4' : 'jlpt-n3')"
+                      th:text="${story.difficultyLevel == 1} ? 'N5' : (${story.difficultyLevel == 2} ? 'N4' : 'N3')">N5</span>
+                <span class="story-topic-tag" th:text="${story.topic}">topic</span>
+            </div>
+
+            <h1 class="page-title" th:text="${story.title}">Title</h1>
+
+            <div class="story-tts-row">
+                <button type="button" class="btn btn-secondary tts-btn"
+                        th:attr="data-tts=${story.body}" aria-label="Read story aloud">🔊 Read aloud</button>
+            </div>
+
+            <div class="story-body"
+                 id="story-body"
+                 th:text="${story.body}"
+                 th:attr="data-furigana-json=${furiganaJson}"></div>
+
+            <section class="story-vocab-section" th:unless="${story.vocab.isEmpty()}">
+                <h2>Vocabulary</h2>
+                <ul class="story-vocab-list">
+                    <th:block th:each="v : ${story.vocab}">
+                        <li class="story-vocab-item">
+                            <span class="vocab-japanese" th:text="${v.japanese}"></span>
+                            <span th:if="${v.romaji}" class="vocab-romaji" th:text="${v.romaji}"></span>
+                            <span class="vocab-translation" th:text="${v.translation}"></span>
+                            <button type="button" class="btn-vocab-add"
+                                    th:attr="data-vocab-id=${v.id}" title="Add to dictionary">＋</button>
+                        </li>
+                    </th:block>
+                </ul>
+            </section>
+
+            <section class="story-quiz-section" th:unless="${story.questions.isEmpty()}">
+                <h2>Comprehension Quiz</h2>
+                <div id="quiz-score" class="quiz-score" hidden></div>
+                <form id="quiz-form">
+                    <th:block th:each="q : ${story.questions}">
+                        <div class="quiz-question" th:attr="data-question-id=${q.id},data-options=${optionsJsonMap[q.id]},data-correct=${q.correctAnswer}">
+                            <p class="quiz-q-text" th:text="${q.question}"></p>
+                            <div class="quiz-options"></div>
+                        </div>
+                    </th:block>
+                    <button type="submit" class="btn btn-primary">Submit Quiz</button>
+                </form>
+            </section>
+
+            <div class="story-actions">
+                <form th:action="@{/stories/{id}/regenerate(id=${story.id})}" method="post"
+                      class="story-regen-form">
+                    <input type="hidden" name="topic" th:value="${story.topic}">
+                    <input type="hidden" name="level" th:value="${story.difficultyLevel}">
+                    <button type="submit" class="btn btn-secondary"
+                            onclick="return confirm('Regenerate this story? The current version will be replaced.')">
+                        🔄 Regenerate
+                    </button>
+                </form>
+                <form th:action="@{/stories/{id}/delete(id=${story.id})}" method="post">
+                    <button type="submit" class="btn btn-danger"
+                            onclick="return confirm('Delete this story?')">
+                        🗑 Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <th:block th:fragment="scripts">
+        <script th:src="@{/js/story.js}"></script>
+    </th:block>
+</div>
+</body>
+</html>

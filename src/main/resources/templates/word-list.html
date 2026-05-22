@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{})}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <h1 class="page-title">📖 Dictionary</h1>
+
+        <div class="filters-row">
+            <form method="get" th:action="@{/api/words/words-list}" class="inline-form">
+                <select name="sort" id="sort" onchange="this.form.submit()" class="select-input">
+                    <option th:value="CREATED_DESC" th:selected="${currentSort == 'CREATED_DESC'}">Newest first</option>
+                    <option th:value="CREATED_ASC" th:selected="${currentSort == 'CREATED_ASC'}">Oldest first</option>
+                    <option th:value="ALPHA_ASC" th:selected="${currentSort == 'ALPHA_ASC'}">A → Z</option>
+                    <option th:value="ALPHA_DESC" th:selected="${currentSort == 'ALPHA_DESC'}">Z → A</option>
+                    <option th:value="UPDATE_DESC" th:selected="${currentSort == 'UPDATE_DESC'}">Recently updated</option>
+                </select>
+                <select name="categoryId" onchange="this.form.submit()" class="select-input">
+                    <option value="" th:selected="${selectedCategoryId == null or selectedCategoryId == ''}">All categories</option>
+                    <option th:each="category : ${categories}"
+                            th:value="${category.id}"
+                            th:selected="${selectedCategoryId != null and selectedCategoryId == category.id.toString()}"
+                            th:text="${category.name}"></option>
+                    <option value="none" th:selected="${selectedCategoryId == 'none'}">No category</option>
+                </select>
+                <select name="level" onchange="this.form.submit()" class="select-input">
+                    <option value="" th:selected="${selectedLevel == null}">All levels</option>
+                    <option value="1" th:selected="${selectedLevel != null and selectedLevel == 1}">N5</option>
+                    <option value="2" th:selected="${selectedLevel != null and selectedLevel == 2}">N4</option>
+                    <option value="3" th:selected="${selectedLevel != null and selectedLevel == 3}">N3</option>
+                    <option value="4" th:selected="${selectedLevel != null and selectedLevel == 4}">N2</option>
+                    <option value="5" th:selected="${selectedLevel != null and selectedLevel == 5}">N1</option>
+                </select>
+            </form>
+
+            <form th:action="@{/api/words/words-list/search}" method="get" class="search-form">
+                <div class="autocomplete-wrapper">
+                    <input id="search-input" class="search-input" type="text" name="query"
+                           placeholder="Search words..." autocomplete="off">
+                    <div id="autocomplete-suggestions" class="autocomplete-suggestions"></div>
+                </div>
+                <button class="btn btn-primary" type="submit">Search</button>
+            </form>
+        </div>
+
+        <div th:if="${selectedTag != null and !selectedTag.isEmpty()}" class="tag-banner">
+            Filtered by tag: <span class="tag-chip active" th:text="'#' + ${selectedTag}"></span>
+            <a class="btn btn-sm btn-secondary"
+               th:href="@{/api/words/words-list(categoryId=${selectedCategoryId}, level=${selectedLevel}, sort=${currentSort})}">× clear</a>
+        </div>
+
+        <div class="words-grid">
+            <div class="word-card" th:each="word : ${words}">
+                <div class="word-card-header">
+                    <div class="word-card-title">
+                        <span class="japanese-text" th:text="${word.japanese}"></span>
+                        <button type="button" class="tts-btn" th:attr="data-tts=${word.japanese}" aria-label="Play pronunciation">🔊</button>
+                        <button type="button" class="speech-btn"
+                                th:attr="data-speech=${word.japanese},data-speech-romaji=${word.romaji}"
+                                aria-label="Practice pronunciation">🎤</button>
+                    </div>
+                    <span th:if="${word.difficultyLevel != null}"
+                          th:with="jlpt=${6 - word.difficultyLevel}"
+                          class="difficulty-badge"
+                          th:classappend="|jlpt-n${jlpt}|"
+                          th:text="|N${jlpt}|"></span>
+                </div>
+                <div class="word-card-body">
+                    <p th:if="${word.romaji}" class="romaji-text" th:text="${word.romaji}"></p>
+                    <p class="translation-text" th:text="${word.translation}"></p>
+                    <div class="example-block" th:attr="data-example-block=${word.id}">
+                        <p class="example-text" th:text="${word.example}"
+                           th:attr="hidden=${word.example == null} ? '' : null"></p>
+                        <p class="example-translation" th:text="${word.exampleTranslation}"
+                           th:attr="hidden=${word.exampleTranslation == null} ? '' : null"></p>
+                    </div>
+                    <a th:if="${word.categoryName}" class="category-tag"
+                       th:href="@{/api/words/words-list(categoryId=${word.categoryId}, sort=${currentSort})}"
+                       th:text="${word.categoryName}"></a>
+                    <div th:if="${word.tagNames != null and !word.tagNames.isEmpty()}" class="tag-list">
+                        <a th:each="tn : ${word.tagNames}" class="tag-chip"
+                           th:href="@{/api/words/words-list(tag=${tn}, sort=${currentSort})}"
+                           th:text="'#' + ${tn}"></a>
+                    </div>
+                </div>
+                <div th:if="${word.imagePath != null}" class="word-image">
+                    <img th:src="@{${word.imagePath}}" alt="Image"/>
+                </div>
+                <div class="word-card-actions">
+                    <button type="button" class="btn btn-sm btn-secondary"
+                            data-ai-regenerate-example
+                            th:attr="data-word-id=${word.id}"
+                            title="Generate fresh AI example">✨ AI example</button>
+                    <a th:if="${word.japanese != null and word.japanese.length() == 1}"
+                       class="btn btn-sm btn-secondary"
+                       th:href="@{/kanji-draw(wordId=${word.id})}">✍️ Practice</a>
+                    <a class="btn btn-sm btn-secondary" th:href="@{/api/words/words-list/edit/{id}(id=${word.id})}">✏️ Edit</a>
+                    <form th:action="@{/api/words/words-list/delete/{id}(id=${word.id})}" method="post" class="inline-form-block">
+                        <button class="btn btn-sm btn-danger" type="submit"
+                                onclick="return confirm('Delete this word?')">🗑️ Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${totalPages > 1}" class="pagination-container">
+            <span class="words-stat"><span th:text="${totalItems}"></span> words total</span>
+            <nav>
+                <ul class="pagination-items">
+                    <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="${currentPage > 0} ? @{/api/words/words-list(categoryId=${selectedCategoryId}, level=${selectedLevel}, tag=${selectedTag}, sort=${currentSort}, page=${currentPage - 1}, size=${pageSize})} : '#'">←</a>
+                    </li>
+                    <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages-1)}"
+                        th:classappend="${i == currentPage} ? 'active'">
+                        <a class="page-link"
+                           th:href="@{/api/words/words-list(categoryId=${selectedCategoryId}, level=${selectedLevel}, tag=${selectedTag}, sort=${currentSort}, page=${i}, size=${pageSize})}"
+                           th:text="${i + 1}"></a>
+                    </li>
+                    <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="${currentPage < totalPages - 1} ? @{/api/words/words-list(categoryId=${selectedCategoryId}, level=${selectedLevel}, tag=${selectedTag}, sort=${currentSort}, page=${currentPage + 1}, size=${pageSize})} : '#'">→</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+        <div class="add-form-section">
+            <h2>＋ Add New Word</h2>
+            <form th:action="@{/api/words/words-list}" th:object="${newWord}" method="post" enctype="multipart/form-data" class="add-word-form">
+                <div class="form-grid">
+                    <label class="form-group">
+                        <span>Japanese</span>
+                        <input type="text" th:field="*{japanese}" required placeholder="例: 水"/>
+                    </label>
+                    <label class="form-group">
+                        <span>Romaji</span>
+                        <input type="text" th:field="*{romaji}" placeholder="mizu"/>
+                    </label>
+                    <label class="form-group">
+                        <span>Translation</span>
+                        <input type="text" th:field="*{translation}" required placeholder="Water"/>
+                    </label>
+                    <label class="form-group">
+                        <span>Example</span>
+                        <input type="text" th:field="*{example}" placeholder="水を飲む"/>
+                    </label>
+                    <label class="form-group">
+                        <span>Example translation</span>
+                        <input type="text" th:field="*{exampleTranslation}" placeholder="To drink water"/>
+                    </label>
+                    <label class="form-group">
+                        <span>Category</span>
+                        <select th:field="*{categoryId}" class="select-input">
+                            <option value="">-- No category --</option>
+                            <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}"></option>
+                        </select>
+                    </label>
+                    <label class="form-group">
+                        <span>Difficulty</span>
+                        <select th:field="*{difficultyLevel}" class="select-input">
+                            <option value="1">N5 (Beginner)</option>
+                            <option value="2">N4 (Elementary)</option>
+                            <option value="3">N3 (Intermediate)</option>
+                            <option value="4">N2 (Upper-Intermediate)</option>
+                            <option value="5">N1 (Advanced)</option>
+                        </select>
+                    </label>
+                    <label class="form-group">
+                        <span>Image</span>
+                        <input type="file" name="image" accept="image/*"/>
+                    </label>
+                    <label class="form-group form-group-wide">
+                        <span>Tags</span>
+                        <div class="tag-input-container" data-tag-input data-initial-tags="">
+                            <input type="text" class="tag-input-field" placeholder="Type and press Enter or comma…">
+                            <input type="hidden" name="tagsCsv" th:field="*{tagsCsv}">
+                        </div>
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Word</button>
+            </form>
+        </div>
+    </div>
+    <th:block th:fragment="scripts">
+        <script th:src="@{/js/tag-input.js}"></script>
+        <script th:src="@{/js/word-list.js}"></script>
+    </th:block>
+</div>
+</body>
+</html>

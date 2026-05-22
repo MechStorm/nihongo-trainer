@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/conversation.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <h1 class="page-title">💬 AI Conversation</h1>
+        <p class="conv-intro">Choose a scenario to practice Japanese conversation with AI.</p>
+
+        <div class="conv-scenario-grid">
+            <th:block th:each="scenario : ${scenarios}">
+                <div class="conv-scenario-card">
+                    <div class="conv-scenario-icon" th:text="${scenario.emoji}"></div>
+                    <div class="conv-scenario-body">
+                        <div class="conv-scenario-header">
+                            <h2 th:text="${scenario.title}"></h2>
+                            <span class="jlpt-badge"
+                                  th:classappend="${scenario.jlptLevel == 5} ? 'jlpt-n5' : (${scenario.jlptLevel == 4} ? 'jlpt-n4' : (${scenario.jlptLevel == 3} ? 'jlpt-n3' : (${scenario.jlptLevel == 2} ? 'jlpt-n2' : 'jlpt-n1')))"
+                                  th:text="'N' + ${scenario.jlptLevel}"></span>
+                        </div>
+                        <p class="conv-scenario-desc" th:text="${scenario.description}"></p>
+                        <form method="post" action="/conversation/start">
+                            <input type="hidden" name="scenarioId" th:value="${scenario.id}">
+                            <button type="submit" class="btn btn-primary">Start →</button>
+                        </form>
+                    </div>
+                </div>
+            </th:block>
+        </div>
+    </div>
+    <th:block th:fragment="scripts">
+    </th:block>
+</div>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/kanji-list.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container kanji-list-page">
+        <h1 class="page-title">📚 JLPT Kanji</h1>
+
+        <nav class="kanji-level-tabs" aria-label="JLPT level">
+            <a th:each="lv : ${levels}"
+               th:href="@{|/kanji/n${lv}|}"
+               th:classappend="${lv == currentLevel} ? 'is-active' : ''"
+               class="kanji-level-tab">
+                <span th:text="|N${lv}|">N5</span>
+            </a>
+        </nav>
+
+        <p class="kanji-list-meta" th:if="${kanji != null}">
+            <span th:text="${totalItems}">0</span> kanji ·
+            sorted by stroke count ·
+            page <span th:text="${currentPage}">1</span> of <span th:text="${totalPages}">1</span>
+        </p>
+
+        <div th:replace="~{fragments/_pagination :: bar(${paginationItems}, ${currentPage}, ${totalPages}, ${hasPrev}, ${hasNext}, ${paginationBase})}"></div>
+
+        <div th:if="${kanji != null and !kanji.isEmpty()}" class="kanji-grid">
+            <article th:each="k : ${kanji}" class="kanji-tile"
+                     th:classappend="${k.timesDrawn != null and k.timesDrawn > 0} ? 'is-drawn' : ''">
+                <a th:href="@{|/kanji-draw|(kanjiId=${k.id})}"
+                   class="kanji-tile-glyph"
+                   th:title="|Practice ${k.character}|"
+                   th:text="${k.character}">字</a>
+
+                <div class="kanji-tile-body">
+                    <div class="kanji-tile-row">
+                        <span class="kanji-tile-strokes" th:text="${k.strokeCount} + ' str'">5 str</span>
+                        <span th:if="${k.frequency != null}" class="kanji-tile-freq"
+                              th:text="'#' + ${k.frequency}">#100</span>
+                        <span th:if="${k.timesDrawn != null and k.timesDrawn > 0}"
+                              class="kanji-tile-drawn"
+                              th:text="|✓ ×${k.timesDrawn}|">✓ ×3</span>
+                    </div>
+                    <div class="kanji-tile-meaning" th:text="${k.meanings}">meaning</div>
+                    <div class="kanji-tile-readings">
+                        <span th:if="${k.onyomi != null and !k.onyomi.isEmpty()}"
+                              class="kanji-tile-onyomi" th:text="${k.onyomi}">オン</span>
+                        <span th:if="${k.kunyomi != null and !k.kunyomi.isEmpty()}"
+                              class="kanji-tile-kunyomi" th:text="${k.kunyomi}">くん</span>
+                    </div>
+                </div>
+
+                <div class="kanji-tile-actions">
+                    <button type="button" class="kanji-tile-add" data-kanji-add
+                            th:attr="data-kanji-id=${k.id}"
+                            th:title="|Add ${k.character} to dictionary|">➕</button>
+                    <a th:href="@{|/kanji-draw|(kanjiId=${k.id})}" class="kanji-tile-practice"
+                       th:title="|Practice ${k.character}|">✍️</a>
+                </div>
+            </article>
+        </div>
+
+        <div th:replace="~{fragments/_pagination :: bar(${paginationItems}, ${currentPage}, ${totalPages}, ${hasPrev}, ${hasNext}, ${paginationBase})}"></div>
+
+        <div th:if="${kanji == null or kanji.isEmpty()}" class="empty-state">
+            No kanji in this level yet.
+        </div>
+    </div>
+
+    <th:block th:fragment="scripts">
+        <script th:src="@{/js/kanji-list.js}"></script>
+    </th:block>
+</div>
+</body>
+</html>

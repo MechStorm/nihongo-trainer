@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="bar(items, current, totalPages, hasPrev, hasNext, base)"
+     th:if="${totalPages > 1}" class="kanji-pagination" aria-label="Pagination">
+    <a th:if="${hasPrev}" th:href="@{${base}(page=${current - 1})}">← Prev</a>
+    <span th:unless="${hasPrev}" class="is-disabled">← Prev</span>
+
+    <th:block th:each="item : ${items}">
+        <span th:if="${item.gap}" class="is-gap">…</span>
+        <a th:if="${!item.gap and !item.current}"
+           th:href="@{${base}(page=${item.num})}"
+           th:text="${item.num}">1</a>
+        <span th:if="${!item.gap and item.current}"
+              class="is-current" th:text="${item.num}">1</span>
+    </th:block>
+
+    <a th:if="${hasNext}" th:href="@{${base}(page=${current + 1})}">Next →</a>
+    <span th:unless="${hasNext}" class="is-disabled">Next →</span>
+</nav>
+</body>
+</html>

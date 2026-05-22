@@ -1,0 +1,202 @@
+.visually-hidden {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.kanji-hub-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.kanji-hub-random {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.kanji-hub-random:hover {
+    text-decoration: underline;
+}
+
+.kanji-trainer-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.6rem 0.75rem;
+    margin: 0.5rem 0 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.kanji-trainer-back {
+    color: var(--sub);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: color 0.15s;
+}
+
+.kanji-trainer-back:hover {
+    color: var(--accent);
+}
+
+.kanji-trainer-position {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--sub);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.92rem;
+}
+
+.kanji-level-form {
+    margin: 0;
+}
+
+.kanji-level-select {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.35rem 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.kanji-level-select:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.kanji-trainer-prevnext {
+    display: inline-flex;
+    gap: 0.4rem;
+    margin-left: auto;
+}
+
+.btn.is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+    cursor: default;
+}
+
+.kanji-trainer-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.kanji-trainer-layout.has-rail {
+    grid-template-columns: minmax(0, 1fr) 260px;
+}
+
+.kanji-level-rail {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.6rem 0.75rem;
+}
+
+.kanji-rail-mobile > summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    user-select: none;
+    padding: 0.15rem 0;
+}
+
+.kanji-rail-mobile > summary::-webkit-details-marker {
+    display: none;
+}
+
+.kanji-rail-mobile > summary::after {
+    content: '▾';
+    color: var(--sub);
+    transition: transform 0.15s;
+}
+
+.kanji-rail-mobile[open] > summary::after {
+    transform: rotate(180deg);
+}
+
+.kanji-rail-count {
+    color: var(--sub);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.85rem;
+}
+
+.kanji-rail-grid {
+    margin-top: 0.6rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+    gap: 4px;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.kanji-rail-cell {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 1.1rem;
+    line-height: 1;
+    transition: background 0.12s, border-color 0.12s, color 0.12s, transform 0.05s;
+}
+
+.kanji-rail-cell:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+}
+
+.kanji-rail-cell.is-drawn {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.kanji-rail-cell.is-current {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--card));
+    font-weight: 700;
+}
+
+@media (max-width: 768px) {
+    .kanji-trainer-layout.has-rail {
+        grid-template-columns: 1fr;
+    }
+
+    .kanji-trainer-prevnext {
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .kanji-rail-grid {
+        max-height: 40vh;
+    }
+}

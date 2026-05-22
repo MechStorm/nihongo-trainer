@@ -1,0 +1,40 @@
+.petals {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+}
+
+.petal {
+    position: absolute;
+    top: -40px;
+    width: 18px;
+    height: 18px;
+    background: radial-gradient(circle at 30% 30%, var(--sakura) 0%, var(--sakura-deep) 70%, transparent 100%);
+    border-radius: 150% 0 150% 0;
+    opacity: 0.85;
+    filter: drop-shadow(0 1px 1px rgba(255, 143, 166, 0.45));
+    animation-name: petalFall, petalSpin;
+    animation-timing-function: linear, ease-in-out;
+    animation-iteration-count: infinite, infinite;
+    animation-fill-mode: both;
+    will-change: transform, opacity;
+}
+
+@keyframes petalFall {
+    0%   { transform: translate3d(0, -10vh, 0); opacity: 0; }
+    10%  { opacity: 0.9; }
+    100% { transform: translate3d(var(--drift, 80px), 110vh, 0); opacity: 0.9; }
+}
+
+@keyframes petalSpin {
+    0%   { rotate: 0deg; }
+    100% { rotate: 720deg; }
+}
+
+.page-content { position: relative; z-index: 1; padding-top: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    .petals { display: none; }
+}

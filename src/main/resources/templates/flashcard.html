@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/flashcard.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <h1 class="page-title">🃏 Flashcards</h1>
+
+        <div th:if="${words == null or words.isEmpty()}" class="empty-state">
+            🌸 You're all caught up. Come back tomorrow — or
+            <a th:href="@{/api/words/words-list}">add more words</a> to your dictionary.
+        </div>
+
+        <div th:if="${words != null and !words.isEmpty()}" class="flashcard-app" id="flashcard-app"
+             th:attr="data-words=${wordsJson}">
+            <div class="flashcard-stage">
+                <div id="flashcard" class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        <div class="japanese-text" id="fc-japanese"></div>
+                        <div class="fc-hint">Click the card or press Space</div>
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        <div id="fc-romaji" class="romaji-text"></div>
+                        <div id="fc-translation" class="translation-text"></div>
+                        <div id="fc-example" class="example-text"></div>
+                        <span id="fc-category" class="category-tag"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flashcard-controls">
+                <button id="fc-prev" class="btn btn-secondary">← Prev</button>
+                <button type="button" id="fc-tts" class="tts-btn tts-btn-lg" aria-label="Play pronunciation">🔊</button>
+                <button type="button" id="fc-speech" class="speech-btn speech-btn-lg" aria-label="Practice pronunciation">🎤</button>
+                <span id="fc-counter" class="words-stat">1 / 0</span>
+                <button id="fc-next" class="btn btn-secondary">Next →</button>
+            </div>
+
+            <div class="flashcard-status srs-grades">
+                <button id="fc-hard" class="btn btn-srs btn-srs-hard" title="Forgot — short interval">Hard</button>
+                <button id="fc-good" class="btn btn-srs btn-srs-good" title="Recalled with effort">Good</button>
+                <button id="fc-easy" class="btn btn-srs btn-srs-easy" title="Easy — longer interval">Easy</button>
+            </div>
+        </div>
+    </div>
+    <th:block th:fragment="scripts">
+        <script th:src="@{/js/flashcard.js}"></script>
+    </th:block>
+</div>
+</body>
+</html>

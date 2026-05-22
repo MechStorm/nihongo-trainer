@@ -1,0 +1,156 @@
+.kanji-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem 1.5rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    max-width: 420px;
+    margin: 2rem auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.kanji-canvas-wrap {
+    position: relative;
+    width: 320px;
+    height: 320px;
+}
+
+#kanji-canvas {
+    display: block;
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    cursor: crosshair;
+    touch-action: none;
+    width: 320px;
+    height: 320px;
+}
+
+.kanji-ghost {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 240px;
+    line-height: 1;
+    color: var(--text);
+    opacity: 0.12;
+    pointer-events: none;
+    user-select: none;
+}
+
+.kanji-ghost[hidden] {
+    display: none;
+}
+
+.kanji-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.kanji-overlay[hidden] {
+    display: none;
+}
+
+.kanji-overlay path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.85;
+}
+
+.kanji-overlay.stencil-mode path {
+    stroke: var(--text);
+    stroke-width: 5;
+    opacity: 0.22;
+}
+
+.kanji-overlay.hint-mode path {
+    stroke: var(--text);
+    stroke-width: 4;
+    opacity: 0.08;
+}
+
+.kanji-overlay.hint-mode path.is-next {
+    stroke: var(--accent);
+    stroke-width: 6;
+    opacity: 0.75;
+    animation: hint-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes hint-pulse {
+    0%, 100% { opacity: 0.4; }
+    50%      { opacity: 0.85; }
+}
+
+.btn.is-disabled[aria-disabled="true"] {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.kanji-strokes {
+    font-size: 0.85rem;
+    color: var(--sub);
+    letter-spacing: 0.02em;
+}
+
+.kanji-strokes[hidden] {
+    display: none;
+}
+
+.kanji-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.kanji-info {
+    text-align: center;
+    padding: 0.75rem 1rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    width: 100%;
+}
+
+.kanji-info[hidden] {
+    display: none;
+}
+
+.kanji-reading {
+    font-size: 1.1rem;
+    color: var(--sub);
+    margin: 0 0 0.25rem;
+}
+
+.kanji-translation {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0;
+}
+
+.kanji-toast {
+    font-size: 0.95rem;
+    color: var(--accent);
+    font-weight: 600;
+    min-height: 1.4em;
+    text-align: center;
+}
+
+.kanji-toast[hidden] {
+    display: none;
+}
+
+.kanji-toast.toast-success { color: var(--accent); }
+.kanji-toast.toast-warning { color: #c97a3a; }

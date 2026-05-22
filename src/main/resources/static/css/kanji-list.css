@@ -1,0 +1,241 @@
+.kanji-list-page {
+    padding-bottom: 4rem;
+}
+
+.kanji-level-tabs {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin: 1.25rem 0 0.5rem;
+}
+
+.kanji-level-tab {
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.kanji-level-tab:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.kanji-level-tab.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--card);
+}
+
+.kanji-list-meta {
+    color: var(--sub);
+    font-size: 0.9rem;
+    margin: 0.25rem 0 1rem;
+}
+
+.kanji-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 1rem;
+}
+
+.kanji-tile {
+    position: relative;
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 1rem;
+    align-items: stretch;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem;
+    transition: border-color 0.15s, transform 0.1s;
+}
+
+.kanji-tile:hover {
+    border-color: var(--accent);
+}
+
+.kanji-tile-glyph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100px;
+    height: 100px;
+    font-size: 3.8rem;
+    line-height: 1;
+    color: var(--text);
+    text-decoration: none;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.kanji-tile-glyph:hover {
+    background: var(--accent);
+    color: var(--card);
+    border-color: var(--accent);
+}
+
+.kanji-tile-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.kanji-tile-row {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    font-size: 0.75rem;
+    color: var(--sub);
+    letter-spacing: 0.02em;
+}
+
+.kanji-tile-strokes {
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+}
+
+.kanji-tile-freq {
+    font-variant-numeric: tabular-nums;
+}
+
+.kanji-tile-drawn {
+    color: var(--accent);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.kanji-tile.is-drawn {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.kanji-tile.is-drawn .kanji-tile-glyph {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+
+.kanji-tile-meaning {
+    font-size: 1rem;
+    color: var(--text);
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.kanji-tile-readings {
+    display: flex;
+    gap: 0.55rem;
+    font-size: 0.92rem;
+    color: var(--sub);
+    flex-wrap: wrap;
+    line-height: 1.3;
+}
+
+.kanji-tile-onyomi { color: var(--accent); }
+.kanji-tile-kunyomi { color: var(--sub); }
+
+.kanji-tile-actions {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.45rem;
+    display: flex;
+    gap: 0.25rem;
+}
+
+.kanji-tile-practice,
+.kanji-tile-add {
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-size: 1rem;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    color: var(--text);
+    background: transparent;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.kanji-tile:hover .kanji-tile-practice,
+.kanji-tile:hover .kanji-tile-add {
+    opacity: 0.9;
+    background: var(--card);
+    border-color: var(--border);
+}
+
+.kanji-tile-practice:hover,
+.kanji-tile-add:hover {
+    opacity: 1 !important;
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: var(--card);
+}
+
+.kanji-tile-add[data-state="added"] {
+    opacity: 1;
+    background: color-mix(in srgb, var(--accent) 18%, var(--card));
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+    cursor: default;
+}
+
+.kanji-tile-add[data-state="added"]:hover {
+    background: color-mix(in srgb, var(--accent) 25%, var(--card)) !important;
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border)) !important;
+    color: var(--text);
+}
+
+.kanji-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin: 1.5rem 0 0.5rem;
+}
+
+.kanji-pagination a,
+.kanji-pagination span {
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.92rem;
+    min-width: 38px;
+    text-align: center;
+}
+
+.kanji-pagination a:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.kanji-pagination .is-current {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--card);
+}
+
+.kanji-pagination .is-gap,
+.kanji-pagination .is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+}

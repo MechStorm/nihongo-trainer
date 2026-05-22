@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/stories.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <div class="stories-header">
+            <h1 class="page-title">📰 Generate Story</h1>
+            <a href="/stories" class="btn btn-secondary">← Back</a>
+        </div>
+
+        <div th:if="${errorMsg}" class="alert-info" th:text="${errorMsg}"></div>
+
+        <div class="card story-gen-card">
+            <form method="post" action="/stories/generate" id="generate-form">
+                <div class="story-gen-field">
+                    <label for="topic-select">Topic</label>
+                    <select id="topic-select" name="topic" class="story-gen-select">
+                        <th:block th:each="t : ${topics}">
+                            <option th:value="${t}"
+                                    th:text="${#strings.capitalize(t)}"
+                                    th:selected="${t == selectedTopic}">Topic</option>
+                        </th:block>
+                    </select>
+                </div>
+
+                <div class="story-gen-field">
+                    <label>Level</label>
+                    <div class="story-level-group">
+                        <label class="story-level-option">
+                            <input type="radio" name="level" value="1"
+                                   th:checked="${selectedLevel == null or selectedLevel == 1}">
+                            <span class="jlpt-badge jlpt-n5">N5</span>
+                            <span>Beginner</span>
+                        </label>
+                        <label class="story-level-option">
+                            <input type="radio" name="level" value="2"
+                                   th:checked="${selectedLevel == 2}">
+                            <span class="jlpt-badge jlpt-n4">N4</span>
+                            <span>Elementary</span>
+                        </label>
+                        <label class="story-level-option">
+                            <input type="radio" name="level" value="3"
+                                   th:checked="${selectedLevel == 3}">
+                            <span class="jlpt-badge jlpt-n3">N3</span>
+                            <span>Intermediate</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="story-gen-actions">
+                    <button type="submit" class="btn btn-primary" id="generate-btn">
+                        Generate Story
+                    </button>
+                    <span id="generate-spinner" class="story-spinner" hidden>
+                        Generating… this may take a few seconds
+                    </span>
+                </div>
+            </form>
+        </div>
+    </div>
+    <th:block th:fragment="scripts">
+        <script th:src="@{/js/story.js}"></script>
+    </th:block>
+</div>
+</body>
+</html>

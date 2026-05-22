@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/grammar.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <a href="/grammar">Grammar</a>
+            <span aria-hidden="true">/</span>
+            <span th:text="'JLPT ' + ${levelUpper}">JLPT N5</span>
+        </nav>
+
+        <div class="grammar-level-header">
+            <span class="jlpt-badge" th:classappend="'jlpt-' + ${level}" th:text="${levelUpper}">N5</span>
+            <h1 class="page-title" th:text="'JLPT ' + ${levelUpper}">JLPT N5</h1>
+        </div>
+
+        <div th:if="${articles.isEmpty()}" class="empty-state">
+            No articles for this level yet. <a href="/grammar">Pick another level</a>.
+        </div>
+
+        <ul th:if="${!articles.isEmpty()}" class="grammar-article-list">
+            <li th:each="a : ${articles}" class="grammar-article-row">
+                <a th:href="@{'/grammar/' + ${level} + '/' + ${a.slug()}}" class="grammar-article-link">
+                    <h3 class="grammar-article-title" th:text="${a.title()}">Article</h3>
+                    <p class="grammar-article-summary" th:text="${a.summary()}">Summary</p>
+                    <div th:if="${!a.tags().isEmpty()}" class="grammar-tags">
+                        <span th:each="tag : ${a.tags()}" class="grammar-tag" th:text="${tag}">tag</span>
+                    </div>
+                </a>
+            </li>
+        </ul>
+    </div>
+    <th:block th:fragment="scripts"></th:block>
+</div>
+</body>
+</html>

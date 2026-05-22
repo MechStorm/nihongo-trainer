@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: nihongo-trainer
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nihongo}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  jackson:
+    serialization:
+      INDENT_OUTPUT: true
+
+  thymeleaf:
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    enabled: true
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          max-age: 60s
+          cache-public: true
+          must-revalidate: true
+
+app:
+  upload-dir: ${APP_UPLOAD_DIR:uploads}
+
+llm:
+  provider: ${LLM_PROVIDER:gemini}
+  api-key: ${LLM_API_KEY:}
+  model: ${LLM_MODEL:gemini-2.5-flash}
+  max-tokens: ${LLM_MAX_TOKENS:4096}
+
+server:
+  port: ${PORT:8080}
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,application/javascript,application/json,text/plain,image/svg+xml
+    min-response-size: 1024

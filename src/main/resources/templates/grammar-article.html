@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/grammar.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container grammar-article-page">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <a href="/grammar">Grammar</a>
+            <span aria-hidden="true">/</span>
+            <a th:href="@{'/grammar/' + ${level}}" th:text="'JLPT ' + ${levelUpper}">JLPT N5</a>
+            <span aria-hidden="true">/</span>
+            <span th:text="${article.title()}">Article</span>
+        </nav>
+
+        <div class="grammar-article-header">
+            <span class="jlpt-badge" th:classappend="'jlpt-' + ${level}" th:text="${levelUpper}">N5</span>
+            <div class="grammar-article-meta">
+                <h1 class="grammar-article-h1" th:text="${article.title()}">Title</h1>
+                <p class="grammar-article-summary" th:text="${article.summary()}">Summary</p>
+            </div>
+        </div>
+
+        <article class="grammar-prose" th:utext="${article.html()}">
+            <p>Article body.</p>
+        </article>
+
+        <div th:if="${!article.tags().isEmpty()}" class="grammar-tags grammar-tags-footer">
+            <span th:each="tag : ${article.tags()}" class="grammar-tag" th:text="${tag}">tag</span>
+        </div>
+    </div>
+    <th:block th:fragment="scripts"></th:block>
+</div>
+</body>
+</html>

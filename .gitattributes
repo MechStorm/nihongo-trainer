@@ -1,0 +1,5 @@
+/mvnw text eol=lf
+*.cmd text eol=crlf
+
+# KanjiVG glyph data (vendored, see scripts/build-kanjivg-index.py)
+src/main/resources/static/kanjivg/*.svg binary linguist-vendored

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/progress.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container progress-page">
+        <h1 class="page-title">🏆 Progress</h1>
+
+        <section class="progress-summary">
+            <div class="progress-card progress-card-level">
+                <div class="progress-card-label">Level</div>
+                <div class="progress-card-value" th:text="${level}">1</div>
+                <div class="xp-bar" th:attr="aria-valuenow=${levelPercent},aria-valuemin=0,aria-valuemax=100" role="progressbar">
+                    <div class="xp-bar-fill" th:style="'width:' + ${levelPercent} + '%'"></div>
+                </div>
+                <div class="xp-bar-meta">
+                    <span th:text="${xp} + ' XP'">0 XP</span>
+                    <span th:text="${xpToNext} + ' XP to level ' + (${level} + 1)">— XP to next</span>
+                </div>
+            </div>
+
+            <div class="progress-card daily-goal-card" th:classappend="${dailyDone} ? 'is-done' : ''">
+                <div class="progress-card-label">Daily goal</div>
+                <div class="progress-card-value">
+                    <span th:text="${dailyXp}">0</span>
+                    <span class="muted-stat" th:text="' / ' + ${dailyGoal} + ' XP'"> / 30 XP</span>
+                </div>
+                <div class="xp-bar daily-goal-bar"
+                     th:attr="aria-valuenow=${dailyPercent},aria-valuemin=0,aria-valuemax=100" role="progressbar">
+                    <div class="xp-bar-fill" th:style="'width:' + ${dailyPercent} + '%'"></div>
+                </div>
+                <div class="progress-card-sub" th:if="${dailyDone}">🎉 Goal reached today</div>
+                <div class="progress-card-sub" th:unless="${dailyDone}"
+                     th:text="${dailyGoal - dailyXp} + ' XP to go today'">— XP to go today</div>
+                <form th:action="@{/progress/daily-goal}" method="post" class="daily-goal-form">
+                    <label class="daily-goal-form-label" for="daily-goal-input">Set goal</label>
+                    <input id="daily-goal-input" name="dailyGoal" type="number"
+                           th:value="${dailyGoal}" th:min="${dailyMin}" th:max="${dailyMax}" step="1"
+                           class="daily-goal-input" required>
+                    <button type="submit" class="btn btn-secondary daily-goal-btn">Save</button>
+                </form>
+            </div>
+
+            <div class="progress-card">
+                <div class="progress-card-label">Streak</div>
+                <div class="progress-card-value">
+                    <span class="streak-flame">🔥</span>
+                    <span th:text="${streakDays}">0</span>
+                </div>
+                <div class="progress-card-sub">consecutive days</div>
+            </div>
+
+            <div class="progress-card">
+                <div class="progress-card-label">Reviewed</div>
+                <div class="progress-card-value" th:text="${cardsReviewed}">0</div>
+                <div class="progress-card-sub">flashcards total</div>
+            </div>
+
+            <div class="progress-card">
+                <div class="progress-card-label">Achievements</div>
+                <div class="progress-card-value">
+                    <span th:text="${unlockedCount}">0</span><span class="muted-stat" th:text="' / ' + ${totalAchievements}"> / 6</span>
+                </div>
+                <div class="progress-card-sub">unlocked</div>
+            </div>
+        </section>
+
+        <section class="stats-section">
+            <h2 class="section-title">
+                Activity
+                <span class="section-subtitle" th:text="|last ${statsRangeDays} days|">last 30 days</span>
+            </h2>
+
+            <div class="stats-meta">
+                <span><strong th:text="${statsTotalXp}">0</strong> XP earned</span>
+                <span><strong th:text="${statsActiveDays}">0</strong> active days</span>
+                <span>Best day: <strong th:text="${statsBestDay}">—</strong></span>
+            </div>
+
+            <figure class="stats-sparkline" role="img"
+                    th:attr="aria-label=|XP per day from ${sparkFirstDay} to ${sparkLastDay}|">
+                <svg th:attr="viewBox=|0 0 ${sparkWidth} ${sparkHeight}|" preserveAspectRatio="none">
+                    <path class="stats-sparkline-area" th:attr="d=${sparkArea}"></path>
+                    <polyline class="stats-sparkline-line" th:attr="points=${sparkPolyline}" fill="none"></polyline>
+                </svg>
+                <figcaption class="stats-sparkline-axis">
+                    <span th:text="${sparkFirstDay}">—</span>
+                    <span th:text="${sparkLastDay}">today</span>
+                </figcaption>
+            </figure>
+
+            <h3 class="stats-subtitle">XP by activity</h3>
+            <div th:if="${breakdownTotal > 0}" class="stats-breakdown">
+                <div th:each="row : ${breakdown}" class="stats-breakdown-row"
+                     th:attr="data-type=${row.type}">
+                    <div class="stats-breakdown-label" th:text="${row.label}">Type</div>
+                    <div class="stats-breakdown-bar">
+                        <div class="stats-breakdown-bar-fill" th:style="'width:' + ${row.percent} + '%'"></div>
+                    </div>
+                    <div class="stats-breakdown-value" th:text="${row.xp} + ' XP'">0 XP</div>
+                </div>
+            </div>
+            <div th:if="${breakdownTotal == 0}" class="empty-state stats-empty">
+                No XP recorded in the last 30 days — start a flashcard, listening session or kanji practice.
+            </div>
+
+            <h3 class="stats-subtitle">Heatmap
+                <span class="section-subtitle" th:text="|last ${heatmapWeekCount} weeks|">last 12 weeks</span>
+            </h3>
+            <div class="stats-heatmap" role="img" aria-label="Activity heatmap">
+                <div th:each="week : ${heatmapWeeks}" class="stats-heatmap-week">
+                    <div th:each="cell : ${week}" class="stats-heatmap-cell"
+                         th:classappend="${cell == null} ? 'is-empty' : 'is-bucket-' + ${cell.bucket}"
+                         th:attr="title=${cell == null} ? null : ${cell.date} + ' · ' + ${cell.xp} + ' XP'"></div>
+                </div>
+            </div>
+            <div class="stats-heatmap-legend">
+                <span>Less</span>
+                <span class="stats-heatmap-cell is-bucket-0" aria-hidden="true"></span>
+                <span class="stats-heatmap-cell is-bucket-1" aria-hidden="true"></span>
+                <span class="stats-heatmap-cell is-bucket-2" aria-hidden="true"></span>
+                <span class="stats-heatmap-cell is-bucket-3" aria-hidden="true"></span>
+                <span class="stats-heatmap-cell is-bucket-4" aria-hidden="true"></span>
+                <span>More</span>
+            </div>
+        </section>
+
+        <section class="theme-section">
+            <h2 class="section-title">Theme</h2>
+            <form th:action="@{/progress/theme}" method="post" class="theme-form">
+                <label class="theme-option">
+                    <input type="radio" name="theme" value="sakura" th:checked="${activeTheme == 'sakura'}">
+                    <span class="theme-swatch theme-swatch-sakura"></span>
+                    <span class="theme-label">Sakura</span>
+                </label>
+                <label class="theme-option">
+                    <input type="radio" name="theme" value="dark" th:checked="${activeTheme == 'dark'}">
+                    <span class="theme-swatch theme-swatch-dark"></span>
+                    <span class="theme-label">Dark</span>
+                </label>
+                <label class="theme-option">
+                    <input type="radio" name="theme" value="light" th:checked="${activeTheme == 'light'}">
+                    <span class="theme-swatch theme-swatch-light"></span>
+                    <span class="theme-label">Light</span>
+                </label>
+                <button type="submit" class="btn btn-primary">Apply</button>
+            </form>
+        </section>
+
+        <section class="achievements-section">
+            <h2 class="section-title">Achievements</h2>
+            <div class="achievement-grid">
+                <div th:each="ach : ${achievements}"
+                     class="achievement-card"
+                     th:classappend="${ach.unlocked} ? 'unlocked' : 'locked'">
+                    <div class="achievement-icon" th:text="${ach.unlocked} ? '★' : '☆'">☆</div>
+                    <div class="achievement-info">
+                        <div class="achievement-name" th:text="${ach.name}">Name</div>
+                        <div class="achievement-desc" th:text="${ach.description}">Description</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+    <th:block th:fragment="scripts"></th:block>
+</div>
+</body>
+</html>

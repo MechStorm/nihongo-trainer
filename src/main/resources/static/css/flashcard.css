@@ -1,0 +1,77 @@
+.flashcard-stage {
+    display: flex;
+    justify-content: center;
+    margin: 2rem 0;
+    perspective: 1200px;
+}
+
+.flashcard {
+    position: relative;
+    width: min(90vw, 480px);
+    height: 280px;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transition: transform 0.6s;
+}
+
+.flashcard.flipped { transform: rotateY(180deg); }
+
+.flashcard-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.flashcard-back { transform: rotateY(180deg); }
+.flashcard-front .japanese-text { font-size: 3rem; }
+.flashcard-back .japanese-text { font-size: 1.4rem; color: var(--sub); }
+.fc-hint { font-size: 0.85rem; color: var(--sub); }
+
+.tts-btn-lg    { width: 42px; height: 42px; font-size: 1.1rem; }
+.speech-btn-lg { width: 42px; height: 42px; font-size: 1.1rem; }
+.tts-btn.is-speaking { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.flashcard-controls,
+.flashcard-status {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin: 1rem 0;
+    flex-wrap: wrap;
+}
+
+.flashcard-app .words-stat { min-width: 80px; text-align: center; }
+
+.srs-grades { gap: 0.75rem; }
+
+.btn-srs {
+    min-width: 90px;
+    justify-content: center;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--border);
+    color: #fff;
+    transition: transform 0.15s, filter 0.15s, box-shadow 0.15s;
+}
+.btn-srs:disabled { opacity: 0.55; cursor: wait; transform: none; }
+.btn-srs:not(:disabled):hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+.btn-srs-hard { background: #7f1d1d; border-color: #991b1b; color: #fca5a5; }
+.btn-srs-hard:not(:disabled):hover { background: #991b1b; }
+
+.btn-srs-good { background: #14532d; border-color: #166534; color: #86efac; }
+.btn-srs-good:not(:disabled):hover { background: #166534; }
+
+.btn-srs-easy { background: #1e3a8a; border-color: #1d4ed8; color: #93c5fd; }
+.btn-srs-easy:not(:disabled):hover { background: #1d4ed8; }

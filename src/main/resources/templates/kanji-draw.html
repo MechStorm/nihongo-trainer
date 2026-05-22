@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/kanji-list.css}">
+    <link rel="stylesheet" th:href="@{/css/kanji-draw.css}">
+    <link rel="stylesheet" th:href="@{/css/kanji-practice.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+
+        <th:block th:switch="${mode}">
+
+            <th:block th:case="'hub'">
+                <h1 class="page-title">✍️ Kanji Practice</h1>
+
+                <nav class="kanji-level-tabs" aria-label="JLPT level">
+                    <a th:each="lv : ${levels}"
+                       th:href="@{/kanji-draw(level=|n${lv}|)}"
+                       th:classappend="${lv == currentLevel} ? 'is-active' : ''"
+                       class="kanji-level-tab">
+                        <span th:text="|N${lv}|">N5</span>
+                    </a>
+                </nav>
+
+                <div class="kanji-hub-meta">
+                    <p class="kanji-list-meta">
+                        <span th:text="${totalItems}">0</span> kanji ·
+                        page <span th:text="${currentPage}">1</span> of <span th:text="${totalPages}">1</span> ·
+                        pick any to practice — or start with a
+                        <a th:href="@{/kanji-draw(random=1, level=${currentLevelSlug})}"
+                           class="kanji-hub-random">random one →</a>
+                    </p>
+                </div>
+
+                <div th:replace="~{fragments/_pagination :: bar(${paginationItems}, ${currentPage}, ${totalPages}, ${hasPrev}, ${hasNext}, ${paginationBase})}"></div>
+
+                <div th:if="${kanjiList != null and !kanjiList.isEmpty()}" class="kanji-grid">
+                    <article th:each="k : ${kanjiList}" class="kanji-tile"
+                             th:classappend="${k.timesDrawn != null and k.timesDrawn > 0} ? 'is-drawn' : ''">
+                        <a th:href="@{/kanji-draw(kanjiId=${k.id})}"
+                           class="kanji-tile-glyph"
+                           th:title="|Practice ${k.character}|"
+                           th:text="${k.character}">字</a>
+
+                        <div class="kanji-tile-body">
+                            <div class="kanji-tile-row">
+                                <span class="kanji-tile-strokes" th:text="${k.strokeCount} + ' str'">5 str</span>
+                                <span th:if="${k.frequency != null}" class="kanji-tile-freq"
+                                      th:text="'#' + ${k.frequency}">#100</span>
+                                <span th:if="${k.timesDrawn != null and k.timesDrawn > 0}"
+                                      class="kanji-tile-drawn"
+                                      th:text="|✓ ×${k.timesDrawn}|">✓ ×3</span>
+                            </div>
+                            <div class="kanji-tile-meaning" th:text="${k.meanings}">meaning</div>
+                            <div class="kanji-tile-readings">
+                                <span th:if="${k.onyomi != null and !k.onyomi.isEmpty()}"
+                                      class="kanji-tile-onyomi" th:text="${k.onyomi}">オン</span>
+                                <span th:if="${k.kunyomi != null and !k.kunyomi.isEmpty()}"
+                                      class="kanji-tile-kunyomi" th:text="${k.kunyomi}">くん</span>
+                            </div>
+                        </div>
+
+                        <div class="kanji-tile-actions">
+                            <button type="button" class="kanji-tile-add" data-kanji-add
+                                    th:attr="data-kanji-id=${k.id}"
+                                    th:title="|Add ${k.character} to dictionary|">➕</button>
+                            <a th:href="@{/kanji-draw(kanjiId=${k.id})}" class="kanji-tile-practice"
+                               th:title="|Practice ${k.character}|">✍️</a>
+                        </div>
+                    </article>
+                </div>
+
+                <div th:replace="~{fragments/_pagination :: bar(${paginationItems}, ${currentPage}, ${totalPages}, ${hasPrev}, ${hasNext}, ${paginationBase})}"></div>
+
+                <div th:if="${kanjiList == null or kanjiList.isEmpty()}" class="empty-state">
+                    No kanji in this level yet.
+                </div>
+            </th:block>
+
+            <th:block th:case="'trainer'">
+                <h1 class="page-title">✍️ Kanji Practice</h1>
+
+                <nav th:if="${neighbors != null}" class="kanji-trainer-nav" aria-label="Level navigation">
+                    <a th:href="@{/kanji-draw(level=${neighbors.levelSlug})}"
+                       class="kanji-trainer-back">← Level list</a>
+
+                    <span class="kanji-trainer-position">
+                        <span class="jlpt-badge"
+                              th:classappend="|n${neighbors.level}|"
+                              th:text="|N${neighbors.level}|">N5</span>
+                        <span th:text="|${neighbors.position} / ${neighbors.total}|">3 / 79</span>
+                    </span>
+
+                    <form class="kanji-level-form" method="get" action="/kanji-draw">
+                        <label for="kanji-level-select" class="visually-hidden">Switch level</label>
+                        <select id="kanji-level-select" name="level" class="kanji-level-select">
+                            <option th:each="lv : ${levels}"
+                                    th:value="|n${lv}|"
+                                    th:selected="${lv == neighbors.level}"
+                                    th:text="|N${lv}|">N5</option>
+                        </select>
+                    </form>
+
+                    <div class="kanji-trainer-prevnext">
+                        <a th:if="${neighbors.prevId != null}"
+                           th:href="@{/kanji-draw(kanjiId=${neighbors.prevId})}"
+                           class="btn btn-secondary">← Prev</a>
+                        <span th:unless="${neighbors.prevId != null}"
+                              class="btn btn-secondary is-disabled" aria-disabled="true">← Prev</span>
+
+                        <a th:if="${neighbors.nextId != null}"
+                           th:href="@{/kanji-draw(kanjiId=${neighbors.nextId})}"
+                           class="btn btn-secondary">Next →</a>
+                        <span th:unless="${neighbors.nextId != null}"
+                              class="btn btn-secondary is-disabled" aria-disabled="true">Next →</span>
+                    </div>
+                </nav>
+
+                <div th:unless="${kanji}" class="empty-state">
+                    No single-character kanji found.
+                    <a th:href="@{/kanji-draw}">Back to practice hub</a>.
+                </div>
+
+                <div th:if="${kanji}" class="kanji-trainer-layout"
+                     th:classappend="${neighbors != null} ? 'has-rail' : ''">
+
+                    <div class="kanji-card"
+                         th:attr="data-kanji-id=${kanji.id},
+                                  data-source=${kanjiSource},
+                                  data-next-href=${neighbors != null and neighbors.nextId != null ? '/kanji-draw?kanjiId=' + neighbors.nextId : null}">
+
+                        <div class="kanji-canvas-wrap">
+                            <span class="kanji-ghost" hidden th:text="${kanji.japanese}"></span>
+                            <canvas id="kanji-canvas" width="320" height="320"
+                                    aria-label="Drawing canvas"></canvas>
+                            <svg id="kanji-overlay" class="kanji-overlay"
+                                 viewBox="0 0 109 109" aria-hidden="true" hidden></svg>
+                        </div>
+
+                        <span id="stroke-count" class="kanji-strokes" hidden></span>
+
+                        <div class="kanji-actions">
+                            <button id="btn-clear" type="button" class="btn btn-secondary">Clear</button>
+                            <button id="btn-stencil" type="button" class="btn btn-secondary">Stencil</button>
+                            <button id="btn-hint" type="button" class="btn btn-secondary"
+                                    title="Highlight the next expected stroke">Hint</button>
+                            <button id="btn-animate" type="button" class="btn btn-secondary">Animate</button>
+                            <button id="btn-done" type="button" class="btn btn-primary">Done</button>
+                        </div>
+
+                        <div id="kanji-info" class="kanji-info">
+                            <p class="kanji-reading" th:text="${kanji.romaji}"></p>
+                            <p class="kanji-translation" th:text="${kanji.translation}"></p>
+                        </div>
+
+                        <div id="kanji-toast" class="kanji-toast" hidden></div>
+                    </div>
+
+                    <aside th:if="${neighbors != null}" class="kanji-level-rail">
+                        <details class="kanji-rail-mobile" open>
+                            <summary>
+                                <span th:text="|N${neighbors.level} list|">N5 list</span>
+                                <span class="kanji-rail-count"
+                                      th:text="|${neighbors.position} / ${neighbors.total}|">3 / 79</span>
+                            </summary>
+                            <div class="kanji-rail-grid">
+                                <a th:each="k : ${neighbors.levelKanjiList}"
+                                   th:href="@{/kanji-draw(kanjiId=${k.id})}"
+                                   class="kanji-rail-cell"
+                                   th:classappend="|${k.id == kanji.id ? 'is-current' : ''} ${k.timesDrawn != null and k.timesDrawn > 0 ? 'is-drawn' : ''}|"
+                                   th:title="|${k.character} (${k.strokeCount} str)|"
+                                   th:text="${k.character}">字</a>
+                            </div>
+                        </details>
+                    </aside>
+                </div>
+            </th:block>
+
+        </th:block>
+
+    </div>
+
+    <th:block th:fragment="scripts">
+        <script th:src="@{/js/kanji-list.js}"></script>
+        <script th:src="@{/js/kanji-draw.js}"></script>
+    </th:block>
+</div>
+</body>
+</html>

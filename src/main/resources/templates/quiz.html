@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/quiz.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container quiz-page">
+        <h1 class="page-title">⚡ Classic Quiz</h1>
+        <p class="quiz-blurb">
+            <span th:text="${quizLength}">10</span>
+            multiple-choice questions — mixed Japanese ⇄ English. 3 XP per correct answer.
+        </p>
+
+        <section id="quiz-start" class="quiz-card">
+            <h2 class="quiz-subtitle">Ready?</h2>
+            <p class="quiz-meta">Words are picked at random from your dictionary. You can re-start any time.</p>
+            <div class="quiz-actions">
+                <button id="btn-start" type="button" class="btn btn-primary">Start quiz</button>
+            </div>
+            <p id="quiz-error" class="quiz-error" hidden></p>
+        </section>
+
+        <section id="quiz-play" class="quiz-card" hidden>
+            <div class="quiz-progress">
+                <div class="quiz-progress-bar"><div id="quiz-progress-fill" class="quiz-progress-fill"></div></div>
+                <div class="quiz-progress-meta">
+                    <span id="quiz-step">1</span> /
+                    <span id="quiz-total" th:text="${quizLength}">10</span>
+                    <span class="quiz-score">· <span id="quiz-correct">0</span> correct</span>
+                </div>
+            </div>
+
+            <div class="quiz-direction" id="quiz-direction">JP → EN</div>
+            <div class="quiz-prompt" id="quiz-prompt">…</div>
+
+            <div class="quiz-options" id="quiz-options">
+
+            </div>
+            <div class="quiz-feedback" id="quiz-feedback" hidden></div>
+        </section>
+
+        <section id="quiz-done" class="quiz-card" hidden>
+            <h2 class="quiz-subtitle">Quiz complete</h2>
+            <div class="quiz-score-summary">
+                <div class="quiz-score-value">
+                    <span id="final-correct">0</span>
+                    <span class="muted-stat" id="final-total"> / 10</span>
+                </div>
+                <div class="quiz-score-sub" id="final-xp">+0 XP earned</div>
+                <div class="quiz-score-sub" id="final-grade">—</div>
+            </div>
+            <div class="quiz-actions">
+                <button id="btn-restart" type="button" class="btn btn-primary">Play again</button>
+                <a class="btn btn-secondary" th:href="@{/progress}">View progress</a>
+            </div>
+        </section>
+    </div>
+    <th:block th:fragment="scripts">
+        <script th:src="@{/js/quiz.js}"></script>
+    </th:block>
+</div>
+</body>
+</html>

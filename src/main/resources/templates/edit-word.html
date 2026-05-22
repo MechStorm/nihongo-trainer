@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{})}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <h1 class="page-title">Edit word</h1>
+        <form th:action="@{/api/words/words-list/edit}" th:object="${word}" method="post"
+              enctype="multipart/form-data" class="edit-form">
+            <input type="hidden" th:field="*{id}"/>
+
+            <div class="form-group">
+                <label for="japanese">Japanese</label>
+                <input id="japanese" type="text" th:field="*{japanese}" required/>
+            </div>
+            <div class="form-group">
+                <label for="romaji">Romaji</label>
+                <input id="romaji" type="text" th:field="*{romaji}"/>
+            </div>
+            <div class="form-group">
+                <label for="translation">Translation</label>
+                <input id="translation" type="text" th:field="*{translation}" required/>
+            </div>
+            <div class="form-group">
+                <label for="example">Example</label>
+                <input id="example" type="text" th:field="*{example}"/>
+            </div>
+            <div class="form-group">
+                <label for="exampleTranslation">Example translation</label>
+                <input id="exampleTranslation" type="text" th:field="*{exampleTranslation}"/>
+            </div>
+            <div class="form-group">
+                <label for="difficultyLevel">Difficulty</label>
+                <select id="difficultyLevel" th:field="*{difficultyLevel}" class="select-input">
+                    <option value="1">N5 (Beginner)</option>
+                    <option value="2">N4 (Elementary)</option>
+                    <option value="3">N3 (Intermediate)</option>
+                    <option value="4">N2 (Upper-Intermediate)</option>
+                    <option value="5">N1 (Advanced)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="categoryId">Category</label>
+                <select id="categoryId" th:field="*{categoryId}">
+                    <option value="" th:selected="${word.categoryId == null}">-- No category --</option>
+                    <option th:each="category : ${categories}"
+                            th:value="${category.id}"
+                            th:text="${category.name}"></option>
+                </select>
+            </div>
+
+            <div class="form-group" th:if="${word.imagePath != null}">
+                <label>Current image</label>
+                <div class="image-preview">
+                    <img th:src="@{${word.imagePath}}" alt="Current image"/>
+                </div>
+                <label class="checkbox-row">
+                    <input type="checkbox" name="deleteImage"/>
+                    <span>Delete current image</span>
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label for="image">Upload new image (optional)</label>
+                <input id="image" type="file" name="image" accept="image/*"/>
+            </div>
+
+            <div class="form-group">
+                <label>Tags</label>
+                <div class="tag-input-container" data-tag-input
+                     th:attr="data-initial-tags=${word.tagsCsv != null ? word.tagsCsv : ''}">
+                    <input type="text" class="tag-input-field" placeholder="Type and press Enter or comma…">
+                    <input type="hidden" name="tagsCsv" th:field="*{tagsCsv}">
+                </div>
+            </div>
+
+            <div class="edit-form-actions">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a th:href="@{/api/words/words-list}" class="btn btn-secondary">Back to list</a>
+            </div>
+        </form>
+    </div>
+    <th:block th:fragment="scripts">
+        <script th:src="@{/js/tag-input.js}"></script>
+    </th:block>
+</div>
+</body>
+</html>

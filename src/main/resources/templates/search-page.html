@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/search.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <h1 class="page-title">🔍 Search</h1>
+
+        <form class="global-search-form" method="get" th:action="@{/search}">
+            <div class="autocomplete-wrapper">
+                <input id="global-search-input" class="search-input" type="text" name="q"
+                       placeholder="Search words, grammar, categories…"
+                       th:value="${query}" autocomplete="off" autofocus>
+                <div id="global-autocomplete" class="autocomplete-suggestions"></div>
+            </div>
+            <input type="hidden" name="type" th:value="${type}">
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+
+        <nav class="search-tabs" th:if="${query != null and !query.isEmpty()}">
+            <a th:href="@{/search(q=${query}, type='all')}"
+               class="search-tab" th:classappend="${type == 'all'} ? 'active'">All</a>
+            <a th:each="src : ${sources}"
+               th:href="@{/search(q=${query}, type=${src})}"
+               class="search-tab"
+               th:classappend="${type == src} ? 'active'"
+               th:text="${src == 'words'} ? 'Words'
+                       : (${src == 'grammar'} ? 'Grammar'
+                       : (${src == 'categories'} ? 'Categories'
+                       : (${src == 'conversation'} ? 'Conversations'
+                       : (${src == 'stories'} ? 'Stories'
+                       : (${src == 'tags'} ? 'Tags' : ${src})))))">Source</a>
+        </nav>
+
+        <div th:if="${query == null or query.isEmpty()}" class="alert-info">
+            Enter a query above to search across the whole site.
+        </div>
+
+        <div th:if="${query != null and !query.isEmpty() and totalHits == 0}" class="alert-info">
+            Nothing found for «<span th:text="${query}"></span>». Try a different query.
+        </div>
+
+        <th:block th:each="entry : ${results}">
+            <section th:if="${!entry.value.isEmpty() and (type == 'all' or type == entry.key)}"
+                     class="search-section">
+                <h2 class="search-section-title">
+                    <span th:switch="${entry.key}">
+                        <span th:case="'words'">📖 Words</span>
+                        <span th:case="'grammar'">📚 Grammar</span>
+                        <span th:case="'categories'">📁 Categories</span>
+                        <span th:case="'conversation'">💬 Conversations</span>
+                        <span th:case="'stories'">📰 Stories</span>
+                        <span th:case="'tags'">🏷️ Tags</span>
+                        <span th:case="*" th:text="${entry.key}">Source</span>
+                    </span>
+                    <span class="search-count" th:text="${entry.value.size()}">0</span>
+                </h2>
+                <ul class="search-hit-list">
+                    <li th:each="hit : ${entry.value}" class="search-hit">
+                        <a th:href="${hit.url()}" class="search-hit-link">
+                            <div class="search-hit-head">
+                                <span class="search-hit-title" th:text="${hit.title()}">Title</span>
+                                <span th:if="${hit.subtitle() != null and !hit.subtitle().isEmpty()}"
+                                      class="search-hit-subtitle" th:text="${hit.subtitle()}">Subtitle</span>
+                            </div>
+                            <p th:if="${hit.snippet() != null and !hit.snippet().isEmpty()}"
+                               class="search-hit-snippet" th:text="${hit.snippet()}">Snippet</p>
+                        </a>
+                    </li>
+                </ul>
+            </section>
+        </th:block>
+    </div>
+    <th:block th:fragment="scripts">
+        <script th:src="@{/js/search.js}"></script>
+    </th:block>
+</div>
+</body>
+</html>

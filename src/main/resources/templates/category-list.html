@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{})}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{})}">
+    <div th:fragment="content" class="container">
+        <div class="page-header">
+            <h1 class="page-title">📁 Categories</h1>
+            <button id="openModalBtn" class="btn btn-primary">＋ New Category</button>
+        </div>
+
+        <div id="categoryModal" class="modal">
+            <div class="modal-content">
+                <button id="closeModalBtn" class="close" aria-label="Close">&times;</button>
+                <h2>New Category</h2>
+                <form th:action="@{/categories}" method="post">
+                    <div class="form-group">
+                        <label for="cat-name">Name</label>
+                        <input id="cat-name" type="text" name="name" required placeholder="e.g. Food, Travel"/>
+                    </div>
+                    <div class="form-group">
+                        <label for="cat-desc">Description</label>
+                        <textarea id="cat-desc" name="description" rows="3" placeholder="Optional description"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Create</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="category-grid">
+            <div class="category-card" th:each="category : ${categories}">
+                <h3 th:text="${category.name}">Name</h3>
+                <p th:if="${category.description}" th:text="${category.description}"></p>
+                <p th:unless="${category.description}" class="empty-desc">No description</p>
+                <p class="muted-stat">
+                    <span th:text="${category.wordCount}">0</span> words
+                </p>
+                <div class="card-actions">
+                    <a th:href="@{/categories/edit/{id}(id=${category.id})}" class="btn btn-secondary btn-sm">✏️ Edit</a>
+                    <form th:action="@{/categories/delete/{id}(id=${category.id})}" method="post" class="inline-form-block">
+                        <button type="submit" class="btn btn-danger btn-sm"
+                                onclick="return confirm('Delete this category?')">🗑️</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${categories.empty}" class="empty-state">
+            No categories yet. Create your first one!
+        </div>
+    </div>
+</div>
+</body>
+</html>

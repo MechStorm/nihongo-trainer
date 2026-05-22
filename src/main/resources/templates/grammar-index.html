@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/grammar.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <h1 class="page-title">📚 Grammar</h1>
+        <p class="grammar-lead">Articles organised by JLPT level. Pick a level to start.</p>
+
+        <div class="grammar-level-grid">
+            <a th:each="lvl : ${levels}"
+               th:href="@{'/grammar/' + ${lvl}}"
+               class="grammar-level-card"
+               th:classappend="'grammar-level-' + ${lvl}">
+                <span class="jlpt-badge" th:classappend="'jlpt-' + ${lvl}" th:text="${#strings.toUpperCase(lvl)}">N5</span>
+                <h2 class="grammar-level-title" th:text="'JLPT ' + ${#strings.toUpperCase(lvl)}">JLPT N5</h2>
+                <p class="grammar-level-count">
+                    <span th:text="${grouped.get(lvl).size()}">0</span>
+                    <span th:text="${grouped.get(lvl).size() == 1} ? 'article' : 'articles'">articles</span>
+                </p>
+            </a>
+        </div>
+    </div>
+    <th:block th:fragment="scripts"></th:block>
+</div>
+</body>
+</html>

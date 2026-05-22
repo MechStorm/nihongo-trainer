@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:fragment="head(extraStyles)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nihongo Trainer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <th:block th:replace="${extraStyles}"></th:block>
+</head>
+<body>
+<header th:fragment="header" class="navbar">
+    <div class="navbar-container">
+        <a href="/" class="navbar-brand">
+            <span class="brand-kanji">&#26085;</span>
+            <span class="brand-text">NIHONGO</span>
+        </a>
+        <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">
+            <span class="menu-toggle-bar"></span>
+            <span class="menu-toggle-bar"></span>
+            <span class="menu-toggle-bar"></span>
+        </button>
+        <nav class="navbar-nav">
+            <ul class="navbar-links" id="primary-nav">
+                <li class="has-dropdown" data-section="japanese">
+                    <button type="button" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+                        Japanese <span class="caret" aria-hidden="true">▾</span>
+                    </button>
+                    <ul class="dropdown" role="menu">
+                        <li role="none"><a role="menuitem" href="/api/words/words-list"><span class="dropdown-icon">📖</span>Dictionary</a></li>
+                        <li role="none"><a role="menuitem" href="/categories"><span class="dropdown-icon">📁</span>Categories</a></li>
+                        <li role="none"><a role="menuitem" href="/kanji/n5"><span class="jlpt-badge jlpt-n5">N5</span>Kanji N5</a></li>
+                        <li role="none"><a role="menuitem" href="/kanji/n4"><span class="jlpt-badge jlpt-n4">N4</span>Kanji N4</a></li>
+                        <li role="none"><a role="menuitem" href="/kanji/n3"><span class="jlpt-badge jlpt-n3">N3</span>Kanji N3</a></li>
+                        <li role="none"><a role="menuitem" href="/kanji/n2"><span class="jlpt-badge jlpt-n2">N2</span>Kanji N2</a></li>
+                        <li role="none"><a role="menuitem" href="/kanji/n1"><span class="jlpt-badge jlpt-n1">N1</span>Kanji N1</a></li>
+                    </ul>
+                </li>
+                <li class="has-dropdown" data-section="practice">
+                    <button type="button" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+                        Practice <span class="caret" aria-hidden="true">▾</span>
+                    </button>
+                    <ul class="dropdown" role="menu">
+                        <li role="none"><a role="menuitem" href="/flashcards"><span class="dropdown-icon">🃏</span>Flashcards</a></li>
+                        <li role="none"><a role="menuitem" href="/listening"><span class="dropdown-icon">🎧</span>Listening</a></li>
+                        <li role="none"><a role="menuitem" href="/kanji-draw"><span class="dropdown-icon">✍️</span>Kanji</a></li>
+                        <li role="none"><a role="menuitem" href="/quiz"><span class="dropdown-icon">⚡</span>Classic Quiz</a></li>
+                    </ul>
+                </li>
+                <li class="has-dropdown" data-section="ai">
+                    <button type="button" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+                        AI <span class="caret" aria-hidden="true">▾</span>
+                    </button>
+                    <ul class="dropdown" role="menu">
+                        <li role="none"><a role="menuitem" href="/conversation"><span class="dropdown-icon">💬</span>Conversation</a></li>
+                        <li role="none"><a role="menuitem" href="/stories"><span class="dropdown-icon">📰</span>Stories</a></li>
+                    </ul>
+                </li>
+                <li class="has-dropdown" data-section="grammar">
+                    <button type="button" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+                        Grammar <span class="caret" aria-hidden="true">▾</span>
+                    </button>
+                    <ul class="dropdown" role="menu">
+                        <li role="none"><a role="menuitem" href="/grammar"><span class="dropdown-icon">📚</span>Overview</a></li>
+                        <li role="none"><a role="menuitem" href="/grammar/n5"><span class="jlpt-badge jlpt-n5">N5</span>JLPT N5</a></li>
+                        <li role="none"><a role="menuitem" href="/grammar/n4"><span class="jlpt-badge jlpt-n4">N4</span>JLPT N4</a></li>
+                        <li role="none"><a role="menuitem" href="/grammar/n3"><span class="jlpt-badge jlpt-n3">N3</span>JLPT N3</a></li>
+                        <li role="none"><a role="menuitem" href="/grammar/n2"><span class="jlpt-badge jlpt-n2">N2</span>JLPT N2</a></li>
+                        <li role="none"><a role="menuitem" href="/grammar/n1"><span class="jlpt-badge jlpt-n1">N1</span>JLPT N1</a></li>
+                    </ul>
+                </li>
+                <li data-section="progress"><a href="/progress">Progress</a></li>
+                <li data-section="search"><a href="/search">Search</a></li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<div th:fragment="layout(extraScripts)">
+    <main class="page-content">
+        <div th:insert="~{::content}"></div>
+    </main>
+    <button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top">↑</button>
+    <script th:src="@{/js/script.js}"></script>
+    <script th:src="@{/js/tts.js}"></script>
+    <script th:src="@{/js/speech-rec.js}" defer="defer"></script>
+    <th:block th:replace="${extraScripts}"></th:block>
+</div>
+</body>
+</html>

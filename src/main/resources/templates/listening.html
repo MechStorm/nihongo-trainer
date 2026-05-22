@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/listening.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <h1 class="page-title">🎧 Listening</h1>
+
+        <div th:if="${wordCount < 4}" class="empty-state">
+            🌸 You need at least 4 words to practise listening.
+            <a th:href="@{/api/words/words-list}">Add some words</a> to your dictionary first.
+        </div>
+
+        <div th:if="${wordCount >= 4}" class="listening-app" id="listening-app">
+            <div class="lst-mode-tabs" role="tablist">
+                <label class="lst-mode-tab">
+                    <input type="radio" name="lst-mode" value="WORD_MC" checked>
+                    <span>Word MC</span>
+                </label>
+                <label class="lst-mode-tab">
+                    <input type="radio" name="lst-mode" value="SENTENCE_MC">
+                    <span>Sentence MC</span>
+                </label>
+                <label class="lst-mode-tab">
+                    <input type="radio" name="lst-mode" value="DICTATION">
+                    <span>Dictation</span>
+                </label>
+            </div>
+
+            <div class="lst-counter">
+                <span>Correct:&nbsp;<strong id="lst-correct">0</strong></span>
+                <span class="lst-counter-sep">/</span>
+                <span>Total:&nbsp;<strong id="lst-total">0</strong></span>
+                <span class="lst-counter-sep">·</span>
+                <span>🔥&nbsp;<strong id="lst-streak">0</strong></span>
+            </div>
+
+            <div class="lst-card">
+                <button type="button" id="lst-play" class="btn btn-primary lst-play" aria-label="Play audio">
+                    🔊&nbsp;Play
+                </button>
+                <div id="lst-sentence-hint" class="lst-hint" hidden>
+                    Listen carefully — pick the word you heard.
+                </div>
+            </div>
+
+            <div id="lst-options" class="lst-grid" hidden></div>
+
+            <form id="lst-dictation-form" class="lst-dictation" hidden>
+                <input type="text" id="lst-input" autocomplete="off" autocapitalize="off"
+                       spellcheck="false" placeholder="Type romaji…" class="lst-input">
+                <button type="submit" class="btn btn-primary">Check</button>
+            </form>
+
+            <div id="lst-feedback" class="lst-feedback" aria-live="polite"></div>
+        </div>
+    </div>
+    <th:block th:fragment="scripts">
+        <script th:src="@{/js/listening.js}"></script>
+    </th:block>
+</div>
+</body>
+</html>

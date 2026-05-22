@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{})}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+
+<div th:replace="~{layout :: layout(~{})}">
+    <div th:fragment="content" class="container">
+        <h1 class="page-title">🔍 Search</h1>
+
+        <div class="search-controls">
+            <form th:action="@{/api/words/words-list/search}" method="get" class="search-form">
+                <div class="autocomplete-wrapper">
+                    <input id="search-input" class="search-input" type="text" name="query" placeholder="Search..."
+                           th:value="${searchQuery}" autocomplete="off">
+                    <div id="autocomplete-suggestions" class="autocomplete-suggestions"></div>
+                </div>
+                <input type="hidden" name="sort" th:value="${currentSort}">
+                <button class="btn btn-primary" type="submit">Search</button>
+            </form>
+
+            <form method="get" th:action="@{/api/words/words-list/search}" class="inline-form">
+                <select name="sort" id="sort" onchange="this.form.submit()" class="select-input">
+                    <option th:value="CREATED_DESC" th:selected="${currentSort == 'CREATED_DESC'}">By date (newer)</option>
+                    <option th:value="CREATED_ASC"  th:selected="${currentSort == 'CREATED_ASC'}">By date (older)</option>
+                    <option th:value="ALPHA_ASC"    th:selected="${currentSort == 'ALPHA_ASC'}">A → Z</option>
+                    <option th:value="ALPHA_DESC"   th:selected="${currentSort == 'ALPHA_DESC'}">Z → A</option>
+                    <option th:value="UPDATE_ASC"   th:selected="${currentSort == 'UPDATE_ASC'}">Updated (older)</option>
+                    <option th:value="UPDATE_DESC"  th:selected="${currentSort == 'UPDATE_DESC'}">Updated (newer)</option>
+                </select>
+                <input type="hidden" name="query" th:value="${searchQuery}"/>
+                <input type="hidden" name="page" th:value="${currentPage}"/>
+                <input type="hidden" name="size" th:value="${pageSize}"/>
+            </form>
+        </div>
+
+        <div th:if="${searchQuery != null and !searchQuery.isEmpty() and words != null and !words.isEmpty()}"
+             class="alert-success">
+            Found <span th:text="${totalItems}"></span> word(s) for «<span th:text="${searchQuery}"></span>»
+        </div>
+        <div th:if="${searchQuery != null and !searchQuery.isEmpty() and (words == null or words.isEmpty())}"
+             class="alert-info">
+            No words found for «<span th:text="${searchQuery}"></span>».
+        </div>
+        <div th:if="${searchQuery == null or searchQuery.isEmpty()}" class="alert-info">
+            Enter a query above to start searching.
+        </div>
+
+        <div class="search-results">
+            <div th:each="word : ${words}" class="search-card">
+                <div class="word-info">
+                    <span class="japanese-text" th:text="${word.japanese}"></span>
+                    <p class="translation-text" th:text="${word.translation}"></p>
+                    <p th:if="${word.example}" class="example-text" th:text="${word.example}"></p>
+                    <div class="meta">
+                        <strong>Created:</strong>
+                        <span th:text="${#temporals.format(word.createdAt, 'dd.MM.yyyy HH:mm')}"></span>
+                    </div>
+                    <div class="meta" th:if="${word.updatedAt != null}">
+                        <strong>Updated:</strong>
+                        <span th:text="${#temporals.format(word.updatedAt, 'dd.MM.yyyy HH:mm')}"></span>
+                    </div>
+                    <div class="meta">
+                        <strong>Category:</strong>
+                        <span th:text="${word.categoryName != null ? word.categoryName : '—'}"></span>
+                    </div>
+                </div>
+                <div class="word-image" th:if="${word.imagePath != null}">
+                    <img th:src="@{${word.imagePath}}" alt="Image"/>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${totalPages > 1}" class="pagination-container">
+            <span class="words-stat"><span th:text="${totalItems}"></span> total</span>
+            <nav>
+                <ul class="pagination-items">
+                    <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="${currentPage > 0} ? @{/api/words/words-list/search(query=${searchQuery}, sort=${currentSort}, page=${currentPage - 1}, size=${pageSize})} : '#'">←</a>
+                    </li>
+                    <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages-1)}"
+                        th:classappend="${i == currentPage} ? 'active'">
+                        <a class="page-link"
+                           th:href="@{/api/words/words-list/search(query=${searchQuery}, sort=${currentSort}, page=${i}, size=${pageSize})}"
+                           th:text="${i + 1}"></a>
+                    </li>
+                    <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="${currentPage < totalPages - 1} ? @{/api/words/words-list/search(query=${searchQuery}, sort=${currentSort}, page=${currentPage + 1}, size=${pageSize})} : '#'">→</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+        <a class="btn btn-secondary" th:href="@{/api/words/words-list}">Back to list</a>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/petals.css}">
+</th:block>
+
+<div class="petals" id="petals" aria-hidden="true"></div>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content">
+        <div class="hero">
+            <div class="hero-kanji">日本語</div>
+            <h1 class="hero-title">Nihongo Trainer</h1>
+            <p class="hero-sub">Изучай японский — шаг за шагом</p>
+            <a th:if="${progressActive}" th:href="@{/progress}" class="streak-pill">
+                <span class="streak-flame">🔥</span>
+                <span th:text="${progressStreak} + '-day streak'">0-day streak</span>
+                <span class="streak-dot">·</span>
+                <span th:text="'Lv. ' + ${progressLevel}">Lv. 1</span>
+            </a>
+            <a th:if="${progressActive}" th:href="@{/progress}" class="daily-pill"
+               th:classappend="${dailyDone} ? 'is-done' : ''"
+               th:title="|Daily goal ${dailyXp}/${dailyGoal} XP|">
+                <span class="daily-pill-icon" th:text="${dailyDone} ? '🎯' : '🎯'">🎯</span>
+                <span th:text="${dailyXp} + ' / ' + ${dailyGoal} + ' XP today'">0 / 30 XP today</span>
+                <span class="daily-pill-bar" aria-hidden="true">
+                    <span class="daily-pill-bar-fill" th:style="'width:' + ${dailyPercent} + '%'"></span>
+                </span>
+            </a>
+        </div>
+
+        <div th:if="${wordOfDay != null}" class="wotd container">
+            <div class="wotd-label">🌸 Word of the day</div>
+            <div class="wotd-japanese">
+                <span th:text="${wordOfDay.japanese}"></span>
+                <button type="button" class="tts-btn" th:attr="data-tts=${wordOfDay.japanese}" aria-label="Play pronunciation">🔊</button>
+            </div>
+            <div th:if="${wordOfDay.romaji}" class="wotd-romaji" th:text="${wordOfDay.romaji}"></div>
+            <div class="wotd-translation" th:text="${wordOfDay.translation}"></div>
+            <div th:if="${wordOfDay.example}" class="wotd-example" th:text="${wordOfDay.example}"></div>
+            <div class="wotd-meta">
+                <span th:if="${wordOfDay.categoryName}" class="category-tag" th:text="${wordOfDay.categoryName}"></span>
+                <th:block th:if="${wordOfDay.difficultyLevel != null or wordOfDay.jlptLevel != null}"
+                          th:with="lvl=${wordOfDay.jlptLevel != null
+                                       ? wordOfDay.jlptLevel
+                                       : ('N' + (6 - wordOfDay.difficultyLevel))}">
+                    <span class="jlpt-badge"
+                          th:classappend="${'jlpt-' + #strings.toLowerCase(lvl)}"
+                          th:text="${lvl}">N5</span>
+                </th:block>
+            </div>
+            <div class="wotd-actions">
+                <div th:if="${flashSuccess}" class="alert-success" th:text="${flashSuccess}"></div>
+                <div th:if="${flashError}" class="alert-info" th:text="${flashError}"></div>
+                <form th:unless="${wordOfDayAlreadyAdded}" th:action="@{/wotd/{id}/add(id=${wordOfDay.id})}" method="post">
+                    <button type="submit" class="btn btn-primary">＋ Add to dictionary</button>
+                </form>
+                <span th:if="${wordOfDayAlreadyAdded}" class="wotd-added">✓ Already in your dictionary</span>
+            </div>
+        </div>
+
+        <div class="menu-container container">
+            <a href="/api/words/words-list" class="menu-card">
+                <div class="menu-card-icon">📖</div>
+                <h2>Dictionary</h2>
+                <p>Manage and browse your Japanese word collection</p>
+            </a>
+            <a href="/categories" class="menu-card">
+                <div class="menu-card-icon">📁</div>
+                <h2>Categories</h2>
+                <p>Organise words by topic or grammar level</p>
+            </a>
+            <a href="/flashcards" class="menu-card">
+                <div class="menu-card-icon">🃏</div>
+                <h2>Flashcards</h2>
+                <p>Practice with spaced-repetition flashcards</p>
+            </a>
+            <a href="/listening" class="menu-card">
+                <div class="menu-card-icon">🎧</div>
+                <h2>Listening</h2>
+                <p>Train your ear with spoken word and sentence drills</p>
+            </a>
+            <a href="/kanji-draw" class="menu-card">
+                <div class="menu-card-icon">✍️</div>
+                <h2>Kanji Practice</h2>
+                <p>Trace kanji on canvas to build muscle memory</p>
+            </a>
+            <a href="/conversation" class="menu-card">
+                <div class="menu-card-icon">💬</div>
+                <h2>Conversation</h2>
+                <p>Practice Japanese dialogue with an AI partner</p>
+            </a>
+            <a href="/stories" class="menu-card">
+                <div class="menu-card-icon">📰</div>
+                <h2>Stories</h2>
+                <p>Read AI-generated graded stories with furigana and quizzes</p>
+            </a>
+            <a href="/search" class="menu-card">
+                <div class="menu-card-icon">🔍</div>
+                <h2>Search</h2>
+                <p>Search across words, grammar and categories</p>
+            </a>
+        </div>
+    </div>
+    <th:block th:fragment="scripts">
+        <script th:src="@{/js/petals.js}"></script>
+        <script th:src="@{/js/wotd.js}"></script>
+    </th:block>
+</div>
+</body>
+</html>

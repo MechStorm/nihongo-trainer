@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/stories.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <div class="stories-header">
+            <h1 class="page-title">📰 Stories</h1>
+            <a href="/stories/new" class="btn btn-primary">＋ Generate new</a>
+        </div>
+
+        <div th:if="${stories.isEmpty()}" class="empty-state">
+            <p>No stories yet. Generate your first graded reading!</p>
+            <a href="/stories/new" class="btn btn-primary">Generate now →</a>
+        </div>
+
+        <div th:unless="${stories.isEmpty()}" class="menu-container">
+            <th:block th:each="s : ${stories}">
+                <a th:href="@{/stories/{id}(id=${s.id})}" class="menu-card story-card">
+                    <div class="story-card-badges">
+                        <span class="jlpt-badge"
+                              th:classappend="${s.level == 1} ? 'jlpt-n5' : (${s.level == 2} ? 'jlpt-n4' : 'jlpt-n3')"
+                              th:text="${s.level == 1} ? 'N5' : (${s.level == 2} ? 'N4' : 'N3')">N5</span>
+                        <span class="story-topic-tag" th:text="${s.topic}">topic</span>
+                    </div>
+                    <h2 th:text="${s.title}">Title</h2>
+                    <p class="story-date"
+                       th:text="${#temporals.format(s.generatedAt, 'dd MMM yyyy HH:mm')}">date</p>
+                </a>
+            </th:block>
+        </div>
+    </div>
+    <th:block th:fragment="scripts">
+    </th:block>
+</div>
+</body>
+</html>

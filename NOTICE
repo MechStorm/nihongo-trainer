@@ -1,0 +1,35 @@
+nihongo-trainer
+Copyright (c) 2026 MechStorm
+Licensed under the MIT License (see LICENSE).
+
+-------------------------------------------------------------------------------
+Third-Party Data Attributions
+-------------------------------------------------------------------------------
+
+This project bundles or derives from the following third-party datasets.
+Their licenses apply to the respective assets and are independent of the
+MIT license that governs this project's source code.
+
+1. KanjiVG
+   Source : http://kanjivg.tagaini.net
+   Author : Ulrich Apel
+   License: Creative Commons Attribution-Share Alike 3.0 (CC BY-SA 3.0)
+            https://creativecommons.org/licenses/by-sa/3.0/
+   Files  : src/main/resources/static/kanjivg/ (6 702 SVG files)
+   Notes  : KanjiVG SVG stroke-order files are included verbatim for the
+            kanji drawing practice feature. Any redistribution of these
+            files must retain this notice and comply with CC BY-SA 3.0.
+
+2. KANJIDIC2 / JMdict (via kanjiapi.dev)
+   Source : https://kanjiapi.dev  (API by mikaelbr)
+   Data   : KANJIDIC2 and JMdict by the Electronic Dictionary Research
+            and Development Group (EDRDG) — http://www.edrdg.org
+   License: Creative Commons Attribution-Share Alike 4.0 (CC BY-SA 4.0)
+            https://creativecommons.org/licenses/by-sa/4.0/
+   Files  : src/main/resources/db/migration/V12__seed_kanji_catalog.sql
+            (2 211 kanji records: characters, readings, meanings, JLPT levels)
+   Notes  : Kanji catalog data was fetched via kanjiapi.dev and seeded into
+            the application database. Original data remains the property of
+            EDRDG and is used under CC BY-SA 4.0.
+
+-------------------------------------------------------------------------------

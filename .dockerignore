@@ -1,0 +1,17 @@
+target/
+.idea/
+.vscode/
+.git/
+.gitignore
+.gitattributes
+*.iml
+uploads/
+*.md
+.dockerignore
+Dockerfile
+docker-compose.yml
+.tmp_*
+HELP.md
+.claude
+plans/
+reports/

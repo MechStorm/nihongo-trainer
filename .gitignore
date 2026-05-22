@@ -1,0 +1,97 @@
+# ── Maven ─────────────────────────────────────────────────────────
+HELP.md
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.properties.bak
+.mvn
+
+# ── Java compiled output / JVM crash logs ─────────────────────────
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# ── Spring Boot ───────────────────────────────────────────────────
+spring-shell.log
+*.log
+logs/
+
+# ── STS ───────────────────────────────────────────────────────────
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# ── IntelliJ IDEA ─────────────────────────────────────────────────
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+
+# ── Eclipse ───────────────────────────────────────────────────────
+.metadata
+bin/
+tmp/
+*.tmp
+*.bak
+*.swp
+*~.nib
+local.properties
+.loadpath
+.recommenders
+
+# ── NetBeans ──────────────────────────────────────────────────────
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# ── VS Code ───────────────────────────────────────────────────────
+.vscode/
+
+# ── OS-specific ───────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ── Env / secrets ─────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ── Runtime / uploads / temp ──────────────────────────────────────
+uploads/
+.tmp_*
+
+# ── Docker volumes (local override) ───────────────────────────────
+docker-compose.override.yml
+
+# ── CLAUDE ───────────────────────────────
+.claude
+
+# ── AI agent docs ──────────────
+CLAUDE.md
+ONBOARDING.md
+memory/
+
+# ── OTHER ───────────────────────────────
+plans/
+reports/
