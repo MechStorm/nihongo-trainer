@@ -16,6 +16,10 @@ public class Conversation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private AppUser owner;
+
     private String scenarioId;
 
     @CreatedDate
@@ -39,4 +43,6 @@ public class Conversation {
     public void setStartedAt(LocalDateTime startedAt) { this.startedAt = startedAt; }
     public List<ConversationMessage> getMessages() { return messages; }
     public void setMessages(List<ConversationMessage> messages) { this.messages = messages; }
+    public AppUser getOwner() { return owner; }
+    public void setOwner(AppUser owner) { this.owner = owner; }
 }

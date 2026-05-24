@@ -1,6 +1,7 @@
 package com.example.nihongo_trainer.service.search;
 
 import com.example.nihongo_trainer.repository.TagRepository;
+import com.example.nihongo_trainer.service.CurrentUserService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
@@ -11,9 +12,11 @@ import java.util.Locale;
 public class TagSearchSource implements SearchSource {
 
     private final TagRepository tagRepository;
+    private final CurrentUserService currentUserService;
 
-    public TagSearchSource(TagRepository tagRepository) {
+    public TagSearchSource(TagRepository tagRepository, CurrentUserService currentUserService) {
         this.tagRepository = tagRepository;
+        this.currentUserService = currentUserService;
     }
 
     @Override
@@ -23,7 +26,7 @@ public class TagSearchSource implements SearchSource {
     public List<SearchHit> search(String query, int limit) {
         if (query == null || query.isBlank()) return List.of();
         String term = query.trim().toLowerCase(Locale.ROOT);
-        return tagRepository.findByNamePrefix(term, PageRequest.of(0, Math.max(1, limit)))
+        return tagRepository.findByOwnerAndNamePrefix(currentUserService.current(), term, PageRequest.of(0, Math.max(1, limit)))
                 .stream()
                 .map(t -> new SearchHit(
                         "tags",

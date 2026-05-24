@@ -2,6 +2,7 @@ package com.example.nihongo_trainer.service;
 
 import com.example.nihongo_trainer.entity.ActivityEvent;
 import com.example.nihongo_trainer.entity.ActivityType;
+import com.example.nihongo_trainer.entity.AppUser;
 import com.example.nihongo_trainer.entity.UserProgress;
 import com.example.nihongo_trainer.repository.ActivityEventRepository;
 import com.example.nihongo_trainer.repository.UserProgressRepository;
@@ -23,25 +24,42 @@ public class UserProgressService {
     private final UserProgressRepository repo;
     private final AchievementService achievementService;
     private final ActivityEventRepository activityRepo;
+    private final CurrentUserService currentUserService;
 
     public UserProgressService(UserProgressRepository repo,
                                AchievementService achievementService,
-                               ActivityEventRepository activityRepo) {
+                               ActivityEventRepository activityRepo,
+                               CurrentUserService currentUserService) {
         this.repo = repo;
         this.achievementService = achievementService;
         this.activityRepo = activityRepo;
+        this.currentUserService = currentUserService;
     }
 
-    public UserProgress getOrCreate(String username) {
-        return repo.findByUsername(username).orElseGet(() -> {
-            UserProgress p = new UserProgress();
-            p.setUsername(username);
-            return repo.save(p);
-        });
-    }
-
+    /**
+     * Progress row for the current authenticated user. Lazily creates one
+     * (via {@link #initializeForUser(AppUser)}) if the user has none yet.
+     */
+    @Transactional
     public UserProgress getSingleton() {
-        return getOrCreate(DEFAULT_USERNAME);
+        AppUser owner = currentUserService.current();
+        return repo.findByOwner(owner).orElseGet(() -> initializeForUser(owner));
+    }
+
+    /**
+     * Create a fresh progress row with defaults for {@code owner}. Used both for
+     * lazy on-demand creation and at registration time (when there is no security
+     * context yet) — therefore it must NOT call {@code currentUserService.current()}.
+     */
+    @Transactional
+    public UserProgress initializeForUser(AppUser owner) {
+        UserProgress p = new UserProgress();
+        p.setOwner(owner);
+        // user_progress.username is nullable in the schema, but keep it populated
+        // (and unique-ish) to be safe against any legacy constraint expectations.
+        p.setUsername(owner.getEmail() != null ? owner.getEmail()
+                : (owner.getId() != null ? owner.getId().toString() : DEFAULT_USERNAME));
+        return repo.save(p);
     }
 
     @Transactional
@@ -68,31 +86,46 @@ public class UserProgressService {
         return finalizeProgress(p, 5, ActivityType.KANJI);
     }
 
+    /** @deprecated username is ignored — operates on the current user. */
+    @Deprecated
     @Transactional
-    public UserProgress addXp(String username, int xpGained, ActivityType source) {
-        UserProgress p = getOrCreate(username);
-        return finalizeProgress(p, xpGained, source);
+    public UserProgress setTheme(String username, String theme) {
+        return setTheme(theme);
     }
 
     @Transactional
-    public UserProgress setTheme(String username, String theme) {
-        UserProgress p = getOrCreate(username);
+    public UserProgress setTheme(String theme) {
+        UserProgress p = getSingleton();
         p.setPreferredTheme(theme);
         return repo.save(p);
     }
 
+    /** @deprecated username is ignored — operates on the current user. */
+    @Deprecated
     @Transactional
     public UserProgress setLevel(String username, int level) {
-        UserProgress p = getOrCreate(username);
+        return setLevel(level);
+    }
+
+    @Transactional
+    public UserProgress setLevel(int level) {
+        UserProgress p = getSingleton();
         p.setLevel(level);
         return repo.save(p);
     }
 
+    /** @deprecated username is ignored — operates on the current user. */
+    @Deprecated
     @Transactional
     public UserProgress setDailyGoal(String username, int goal) {
+        return setDailyGoal(goal);
+    }
+
+    @Transactional
+    public UserProgress setDailyGoal(int goal) {
         if (goal < MIN_DAILY_GOAL) goal = MIN_DAILY_GOAL;
         if (goal > MAX_DAILY_GOAL) goal = MAX_DAILY_GOAL;
-        UserProgress p = getOrCreate(username);
+        UserProgress p = getSingleton();
         p.setDailyGoal(goal);
         return repo.save(p);
     }
@@ -141,7 +174,9 @@ public class UserProgressService {
         }
         UserProgress saved = repo.save(p);
         if (xpDelta > 0) {
-            activityRepo.save(new ActivityEvent(source == null ? ActivityType.OTHER : source, xpDelta));
+            ActivityEvent event = new ActivityEvent(source == null ? ActivityType.OTHER : source, xpDelta);
+            event.setOwner(p.getOwner()); // owner_id is NOT NULL (V26)
+            activityRepo.save(event);
         }
         return saved;
     }

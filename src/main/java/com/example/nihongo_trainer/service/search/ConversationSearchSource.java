@@ -1,7 +1,10 @@
 package com.example.nihongo_trainer.service.search;
 
+import com.example.nihongo_trainer.entity.AppUser;
+import com.example.nihongo_trainer.entity.Conversation;
 import com.example.nihongo_trainer.entity.ConversationMessage;
 import com.example.nihongo_trainer.repository.ConversationMessageRepository;
+import com.example.nihongo_trainer.service.CurrentUserService;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
@@ -12,9 +15,12 @@ import java.util.List;
 public class ConversationSearchSource implements SearchSource {
 
     private final ConversationMessageRepository messageRepository;
+    private final CurrentUserService currentUserService;
 
-    public ConversationSearchSource(ConversationMessageRepository messageRepository) {
+    public ConversationSearchSource(ConversationMessageRepository messageRepository,
+                                    CurrentUserService currentUserService) {
         this.messageRepository = messageRepository;
+        this.currentUserService = currentUserService;
     }
 
     @Override
@@ -23,9 +29,18 @@ public class ConversationSearchSource implements SearchSource {
     @Override
     @Transactional
     public List<SearchHit> search(String query, int limit) {
+        AppUser owner = currentUserService.current();
+        // ConversationMessage has no direct owner column; scope by parent conversation owner.
+        // The conversation is fetched eagerly via @EntityGraph; owner is resolved lazily
+        // inside this @Transactional method.
         return messageRepository
                 .findByContentContainingIgnoreCase(query, PageRequest.of(0, limit))
                 .stream()
+                .filter(msg -> {
+                    Conversation c = msg.getConversation();
+                    return c != null && c.getOwner() != null
+                            && c.getOwner().getId().equals(owner.getId());
+                })
                 .map(msg -> new SearchHit(
                         "conversation",
                         preview(msg.getContent()),

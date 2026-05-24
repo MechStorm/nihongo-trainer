@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <div class="auth-container">
+            <h1 class="page-title">Sign in</h1>
+
+            <div th:if="${param.error}" class="alert-error">Invalid email or password.</div>
+            <div th:if="${param.logout}" class="alert-info">You have been logged out.</div>
+            <div th:if="${param.registered}" class="alert-info">Account created. Please sign in.</div>
+
+            <form method="post" th:action="@{/login}" class="auth-form">
+                <label>
+                    <span>Email</span>
+                    <input type="email" name="username" required autofocus>
+                </label>
+                <label>
+                    <span>Password</span>
+                    <input type="password" name="password" required>
+                </label>
+                <button type="submit" class="btn btn-primary">Sign in</button>
+            </form>
+
+            <p class="auth-link">
+                No account? <a th:href="@{/register}">Create one</a>.
+            </p>
+        </div>
+    </div>
+</div>
+
+<th:block th:fragment="scripts"></th:block>
+</body>
+</html>

@@ -16,6 +16,10 @@ public class Story {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private AppUser owner;
+
     private String title;
 
     @Column(columnDefinition = "TEXT")
@@ -58,4 +62,6 @@ public class Story {
     public void setQuestions(List<StoryQuestion> questions) { this.questions = questions; }
     public List<StoryFurigana> getFurigana() { return furigana; }
     public void setFurigana(List<StoryFurigana> furigana) { this.furigana = furigana; }
+    public AppUser getOwner() { return owner; }
+    public void setOwner(AppUser owner) { this.owner = owner; }
 }

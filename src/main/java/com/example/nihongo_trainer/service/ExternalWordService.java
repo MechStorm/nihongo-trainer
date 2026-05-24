@@ -1,5 +1,6 @@
 package com.example.nihongo_trainer.service;
 
+import com.example.nihongo_trainer.entity.AppUser;
 import com.example.nihongo_trainer.entity.Category;
 import com.example.nihongo_trainer.entity.ExternalWord;
 import com.example.nihongo_trainer.entity.Word;
@@ -44,17 +45,20 @@ public class ExternalWordService {
     private final CategoryRepository categoryRepository;
     private final LlmClient llmClient;
     private final ObjectMapper objectMapper;
+    private final CurrentUserService currentUserService;
 
     public ExternalWordService(ExternalWordRepository externalWordRepository,
                                WordRepository wordRepository,
                                CategoryRepository categoryRepository,
                                LlmClient llmClient,
-                               ObjectMapper objectMapper) {
+                               ObjectMapper objectMapper,
+                               CurrentUserService currentUserService) {
         this.externalWordRepository = externalWordRepository;
         this.wordRepository = wordRepository;
         this.categoryRepository = categoryRepository;
         this.llmClient = llmClient;
         this.objectMapper = objectMapper;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional
@@ -88,15 +92,16 @@ public class ExternalWordService {
     }
 
     public boolean alreadyInDictionary(ExternalWord ext) {
-        return wordRepository.findFirstByJapanese(ext.getJapanese()).isPresent();
+        return wordRepository.findFirstByOwnerAndJapanese(currentUserService.current(), ext.getJapanese()).isPresent();
     }
 
     @Transactional
     public Word addToUserDictionary(Long externalWordId) {
+        AppUser owner = currentUserService.current();
         ExternalWord ext = externalWordRepository.findById(externalWordId)
                 .orElseThrow(() -> new RuntimeException("External word not found"));
 
-        Optional<Word> existing = wordRepository.findFirstByJapanese(ext.getJapanese());
+        Optional<Word> existing = wordRepository.findFirstByOwnerAndJapanese(owner, ext.getJapanese());
         if (existing.isPresent()) {
             // Word already in dictionary — sync JLPT level and fill blank romaji from ext (AI data is more precise)
             Word w = existing.get();
@@ -116,8 +121,12 @@ public class ExternalWordService {
         Category category = null;
         if (ext.getCategoryName() != null && !ext.getCategoryName().isBlank()) {
             String catName = ext.getCategoryName().trim().toLowerCase(java.util.Locale.ROOT);
-            category = categoryRepository.findFirstByNameIgnoreCase(catName)
-                    .orElseGet(() -> categoryRepository.save(new Category(catName, null)));
+            category = categoryRepository.findByOwnerAndNameIgnoreCase(owner, catName)
+                    .orElseGet(() -> {
+                        Category c = new Category(catName, null);
+                        c.setOwner(owner);
+                        return categoryRepository.save(c);
+                    });
         }
 
         Word word = new Word();
@@ -127,6 +136,7 @@ public class ExternalWordService {
         word.setExample(ext.getExample());
         word.setDifficultyLevel(ext.getDifficultyLevel());
         word.setCategory(category);
+        word.setOwner(owner);
         return wordRepository.save(word);
     }
 

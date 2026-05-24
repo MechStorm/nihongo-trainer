@@ -9,6 +9,11 @@ public class Category {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private AppUser owner;
+
     private String name;
     private String description;
     @OneToMany(mappedBy = "category", cascade = CascadeType.PERSIST)
@@ -51,5 +56,13 @@ public class Category {
 
     public void setWords(List<Word> words) {
         this.words = words;
+    }
+
+    public AppUser getOwner() {
+        return owner;
+    }
+
+    public void setOwner(AppUser owner) {
+        this.owner = owner;
     }
 }

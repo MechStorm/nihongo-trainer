@@ -10,6 +10,10 @@ public class ActivityEvent {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private AppUser owner;
+
     @Column(name = "activity_type", nullable = false, length = 32)
     private String activityType;
 
@@ -35,4 +39,6 @@ public class ActivityEvent {
     public void setXpDelta(Integer xpDelta) { this.xpDelta = xpDelta; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public AppUser getOwner() { return owner; }
+    public void setOwner(AppUser owner) { this.owner = owner; }
 }

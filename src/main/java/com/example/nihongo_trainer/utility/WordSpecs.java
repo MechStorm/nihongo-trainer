@@ -1,5 +1,6 @@
 package com.example.nihongo_trainer.utility;
 
+import com.example.nihongo_trainer.entity.AppUser;
 import com.example.nihongo_trainer.entity.Word;
 import jakarta.persistence.criteria.Join;
 import org.springframework.data.jpa.domain.Specification;
@@ -7,6 +8,11 @@ import org.springframework.data.jpa.domain.Specification;
 public final class WordSpecs {
 
     private WordSpecs() {}
+
+    public static Specification<Word> byOwner(AppUser owner) {
+        return (root, query, cb) ->
+                cb.equal(root.get("owner"), owner);
+    }
 
     public static Specification<Word> byCategory(Long categoryId) {
         return (root, query, cb) ->

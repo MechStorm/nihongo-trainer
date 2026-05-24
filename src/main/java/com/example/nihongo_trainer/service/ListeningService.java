@@ -30,13 +30,17 @@ public class ListeningService {
 
     private final WordRepository wordRepository;
     private final UserProgressService userProgressService;
+    private final CurrentUserService currentUserService;
 
     private final java.util.concurrent.atomic.AtomicInteger currentStreak = new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.concurrent.atomic.AtomicInteger totalCorrect = new java.util.concurrent.atomic.AtomicInteger();
 
-    public ListeningService(WordRepository wordRepository, UserProgressService userProgressService) {
+    public ListeningService(WordRepository wordRepository,
+                            UserProgressService userProgressService,
+                            CurrentUserService currentUserService) {
         this.wordRepository = wordRepository;
         this.userProgressService = userProgressService;
+        this.currentUserService = currentUserService;
     }
 
     public ListeningQuestionDto nextQuestion(String mode) {
@@ -70,7 +74,7 @@ public class ListeningService {
     @Transactional
     public ListeningAnswerResponseDto checkAnswer(Long wordId, String mode, String userAnswer) {
         String resolvedMode = resolveMode(mode);
-        Word word = wordRepository.findById(wordId)
+        Word word = wordRepository.findByOwnerAndId(currentUserService.current(), wordId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Word not found"));
 
         String expected = switch (resolvedMode) {
@@ -99,9 +103,10 @@ public class ListeningService {
     }
 
     private Word pickWord(String mode) {
+        Long ownerId = currentUserService.current().getId();
         if (MODE_SENTENCE_MC.equals(mode)) {
             for (int i = 0; i < 5; i++) {
-                Optional<Word> candidate = wordRepository.findRandom();
+                Optional<Word> candidate = wordRepository.findRandomByOwner(ownerId);
                 if (candidate.isEmpty()) {
                     throw emptyDictionary();
                 }
@@ -113,18 +118,19 @@ public class ListeningService {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                     "Need words with example sentences for SENTENCE_MC");
         }
-        return wordRepository.findRandom().orElseThrow(this::emptyDictionary);
+        return wordRepository.findRandomByOwner(ownerId).orElseThrow(this::emptyDictionary);
     }
 
     private List<String> buildOptions(Word word, java.util.function.Function<Word, String> answerExtractor) {
+        com.example.nihongo_trainer.entity.AppUser owner = currentUserService.current();
         Integer level = word.getDifficultyLevel();
         List<Word> pool = new ArrayList<>();
         if (level != null) {
-            Page<Word> sameLevel = wordRepository.findByDifficultyLevel(level, PageRequest.of(0, 20));
+            Page<Word> sameLevel = wordRepository.findByOwnerAndDifficultyLevel(owner, level, PageRequest.of(0, 20));
             pool.addAll(sameLevel.getContent());
         }
         if (pool.size() < 4) {
-            Page<Word> fallback = wordRepository.findAll(PageRequest.of(0, 10));
+            Page<Word> fallback = wordRepository.findAllByOwner(owner, PageRequest.of(0, 10));
             pool.addAll(fallback.getContent());
         }
 

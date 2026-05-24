@@ -241,6 +241,13 @@
         var targetRomaji   = btn.dataset.speechRomaji || '';
         if (!targetJapanese) return;
 
+        /* Web Speech API requires a secure context (HTTPS or localhost). Over a LAN IP
+           or plain http hostname Chrome rejects recognition with service-not-allowed. */
+        if (!window.isSecureContext) {
+            showToast('Speech needs a secure context — open the app via http://localhost or HTTPS', 'error');
+            return;
+        }
+
         var rec = new SR();
         rec.lang            = 'ja-JP';
         rec.continuous      = false;
@@ -272,12 +279,19 @@
         };
 
         rec.onerror = function (event) {
+            console.warn('[Speech] recognition error:', event.error, event.message || '');
+            /* aborted = benign (user re-clicked, or a new recognition replaced this one) — no toast */
+            if (event.error === 'aborted') { stopRecording(); return; }
             var msgs = {
-                'no-speech':   'No speech detected — try again',
-                'not-allowed': 'Microphone access denied',
-                'network':     'Network error during recognition',
+                'no-speech':             'No speech detected — try again',
+                'not-allowed':           'Microphone blocked — allow mic access for this site in the browser',
+                'service-not-allowed':   'Speech service blocked — use Chrome/Edge on http://localhost (not an IP) and allow the mic',
+                'audio-capture':         'No microphone found — check that a mic is connected and enabled',
+                'network':               'Network error — speech recognition needs an internet connection',
+                'language-not-supported':'Japanese (ja-JP) recognition is not available in this browser',
+                'bad-grammar':           'Recognition grammar error — try again',
             };
-            showToast(msgs[event.error] || 'Recognition error: ' + event.error, event.error === 'no-speech' ? 'info' : 'error');
+            showToast(msgs[event.error] || ('Recognition error: ' + event.error), event.error === 'no-speech' ? 'info' : 'error');
             stopRecording();
         };
 

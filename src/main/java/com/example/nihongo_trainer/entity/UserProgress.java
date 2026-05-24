@@ -10,6 +10,10 @@ public class UserProgress {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private AppUser owner;
+
     private String username;
     private Integer xp = 0;
     private Integer level = 1; // 1=beginner, 2=intermediate, 3=advanced
@@ -61,4 +65,6 @@ public class UserProgress {
     public void setDailyGoal(Integer dailyGoal) { this.dailyGoal = dailyGoal; }
     public LocalDate getDailyXpDate() { return dailyXpDate; }
     public void setDailyXpDate(LocalDate dailyXpDate) { this.dailyXpDate = dailyXpDate; }
+    public AppUser getOwner() { return owner; }
+    public void setOwner(AppUser owner) { this.owner = owner; }
 }

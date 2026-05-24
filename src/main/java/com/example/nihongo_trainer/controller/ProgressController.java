@@ -188,13 +188,13 @@ public class ProgressController {
         if (!ALLOWED_THEMES.contains(theme)) {
             theme = "sakura";
         }
-        progressService.setTheme(UserProgressService.DEFAULT_USERNAME, theme);
+        progressService.setTheme(theme);
         return "redirect:/progress";
     }
 
     @PostMapping("/progress/daily-goal")
     public String updateDailyGoal(@RequestParam("dailyGoal") int dailyGoal) {
-        progressService.setDailyGoal(UserProgressService.DEFAULT_USERNAME, dailyGoal);
+        progressService.setDailyGoal(dailyGoal);
         return "redirect:/progress";
     }
 }

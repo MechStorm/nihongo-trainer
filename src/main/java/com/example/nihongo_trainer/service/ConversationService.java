@@ -2,6 +2,7 @@ package com.example.nihongo_trainer.service;
 
 import com.example.nihongo_trainer.dto.ConversationMessageDto;
 import com.example.nihongo_trainer.dto.ScenarioDto;
+import com.example.nihongo_trainer.entity.AppUser;
 import com.example.nihongo_trainer.entity.Conversation;
 import com.example.nihongo_trainer.entity.ConversationMessage;
 import com.example.nihongo_trainer.repository.ConversationMessageRepository;
@@ -39,15 +40,18 @@ public class ConversationService {
     private final ScenarioService scenarioService;
     private final ConversationRepository conversationRepository;
     private final ConversationMessageRepository messageRepository;
+    private final CurrentUserService currentUserService;
 
     public ConversationService(LlmClient llmClient,
                                ScenarioService scenarioService,
                                ConversationRepository conversationRepository,
-                               ConversationMessageRepository messageRepository) {
+                               ConversationMessageRepository messageRepository,
+                               CurrentUserService currentUserService) {
         this.llmClient = llmClient;
         this.scenarioService = scenarioService;
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional
@@ -55,7 +59,10 @@ public class ConversationService {
         scenarioService.findById(scenarioId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "Unknown scenario: " + scenarioId));
-        Conversation conv = conversationRepository.save(new Conversation(scenarioId));
+        AppUser owner = currentUserService.current();
+        Conversation conv = new Conversation(scenarioId);
+        conv.setOwner(owner);
+        conv = conversationRepository.save(conv);
         return conv.getId();
     }
 
@@ -68,7 +75,8 @@ public class ConversationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Message too long (max " + MAX_USER_TEXT + " chars)");
         }
-        Conversation conv = conversationRepository.findWithMessagesById(convId)
+        AppUser owner = currentUserService.current();
+        Conversation conv = conversationRepository.findWithMessagesByOwnerAndId(owner, convId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Conversation not found: " + convId));
 
@@ -92,9 +100,17 @@ public class ConversationService {
 
     @Transactional
     public String translateMessage(Long messageId) {
+        AppUser owner = currentUserService.current();
         ConversationMessage msg = messageRepository.findById(messageId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Message not found: " + messageId));
+
+        // Owner-check via parent conversation (404 if not the current user's).
+        Conversation parent = msg.getConversation();
+        if (parent == null || parent.getOwner() == null
+                || !parent.getOwner().getId().equals(owner.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found: " + messageId);
+        }
 
         LlmClient.ChatResponse response = llmClient.chat(
                 TRANSLATE_SYSTEM, List.of(), msg.getContent());
@@ -103,7 +119,8 @@ public class ConversationService {
 
     @Transactional
     public List<String> suggestForConversation(Long convId) {
-        Conversation conv = conversationRepository.findWithMessagesById(convId)
+        AppUser owner = currentUserService.current();
+        Conversation conv = conversationRepository.findWithMessagesByOwnerAndId(owner, convId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Conversation not found: " + convId));
 
@@ -118,12 +135,19 @@ public class ConversationService {
                 .toList();
     }
 
+    @Transactional
     public List<ConversationMessage> getMessages(Long convId) {
+        AppUser owner = currentUserService.current();
+        // Verify the conversation belongs to the current user before reading its messages.
+        conversationRepository.findByOwnerAndId(owner, convId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Conversation not found: " + convId));
         return messageRepository.findByConversationIdOrderByCreatedAtAsc(convId);
     }
 
     public String getScenarioId(Long convId) {
-        return conversationRepository.findById(convId)
+        AppUser owner = currentUserService.current();
+        return conversationRepository.findByOwnerAndId(owner, convId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Conversation not found: " + convId))
                 .getScenarioId();

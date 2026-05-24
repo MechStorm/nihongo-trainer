@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:attr="data-theme=${currentTheme}">
 <head th:fragment="head(extraStyles)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -72,6 +74,14 @@
                 </li>
                 <li data-section="progress"><a href="/progress">Progress</a></li>
                 <li data-section="search"><a href="/search">Search</a></li>
+                <li class="navbar-user" sec:authorize="isAuthenticated()">
+                    <span class="nav-user-name"
+                          th:text="${#authentication.principal.displayName} ?: ${#authentication.principal.username}"
+                          th:title="${#authentication.principal.username}"></span>
+                    <form method="post" th:action="@{/logout}" class="nav-logout-form">
+                        <button type="submit" class="nav-logout-btn">Sign out</button>
+                    </form>
+                </li>
             </ul>
         </nav>
     </div>
@@ -82,6 +92,7 @@
         <div th:insert="~{::content}"></div>
     </main>
     <button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top">↑</button>
+    <script th:src="@{/js/csrf.js}"></script>
     <script th:src="@{/js/script.js}"></script>
     <script th:src="@{/js/tts.js}"></script>
     <script th:src="@{/js/speech-rec.js}" defer="defer"></script>

@@ -43,17 +43,20 @@ public class AiWordExampleService {
     private final WordRepository wordRepository;
     private final LlmClient llmClient;
     private final ObjectMapper objectMapper;
+    private final CurrentUserService currentUserService;
 
     public AiWordExampleService(WordRepository wordRepository,
                                 LlmClient llmClient,
-                                ObjectMapper objectMapper) {
+                                ObjectMapper objectMapper,
+                                CurrentUserService currentUserService) {
         this.wordRepository = wordRepository;
         this.llmClient = llmClient;
         this.objectMapper = objectMapper;
+        this.currentUserService = currentUserService;
     }
 
     public ExampleResult regenerateExample(Long wordId) {
-        Word word = wordRepository.findById(wordId)
+        Word word = wordRepository.findByOwnerAndId(currentUserService.current(), wordId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Word not found"));
 
         String userMessage = buildUserMessage(word);

@@ -22,6 +22,12 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
 
+  session:
+    store-type: jdbc
+    jdbc:
+      initialize-schema: never
+    timeout: 30d
+
   jackson:
     serialization:
       INDENT_OUTPUT: true
@@ -61,6 +67,12 @@ server:
       charset: UTF-8
       enabled: true
       force: true
+    session:
+      cookie:
+        name: NIHONGO_SESSION
+        http-only: true
+        same-site: lax
+        secure: false
   compression:
     enabled: true
     mime-types: text/html,text/css,application/javascript,application/json,text/plain,image/svg+xml

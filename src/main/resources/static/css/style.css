@@ -113,6 +113,18 @@ body {
 .navbar-links .caret { font-size: 0.75rem; line-height: 1; transition: transform 0.2s; }
 .has-dropdown.open .caret { transform: rotate(180deg); }
 
+/* Auth controls in navbar (logout button + current user email) */
+.navbar-user { margin-left: auto; display: flex; align-items: center; gap: 0.6rem; }
+.nav-user-name { font-size: 0.85rem; color: var(--sub); }
+.nav-logout-form { display: inline; margin: 0; }
+.nav-logout-btn {
+  font-size: 0.85rem; padding: 6px 14px; border-radius: 8px;
+  background: transparent; border: 1px solid var(--border); color: var(--text);
+  cursor: pointer; font-family: var(--font); font-weight: 500;
+  transition: color 0.2s, border-color 0.2s;
+}
+.nav-logout-btn:hover { color: var(--accent); border-color: var(--accent); }
+
 .has-dropdown { position: relative; }
 .has-dropdown .dropdown {
   list-style: none;

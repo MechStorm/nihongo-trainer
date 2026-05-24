@@ -14,22 +14,26 @@ public class UserProgressController {
         this.service = service;
     }
 
+    // NOTE: the {username} path variable is retained only for URL backward-compat
+    // (frontend JS still calls these paths). It is intentionally IGNORED — every
+    // request now operates on the authenticated current user via getSingleton().
+
     @GetMapping("/{username}")
     public ResponseEntity<UserProgress> getProgress(@PathVariable String username) {
-        return ResponseEntity.ok(service.getOrCreate(username));
+        return ResponseEntity.ok(service.getSingleton());
     }
 
     @PostMapping("/{username}/theme")
     public ResponseEntity<UserProgress> setTheme(
             @PathVariable String username,
             @RequestParam String theme) {
-        return ResponseEntity.ok(service.setTheme(username, theme));
+        return ResponseEntity.ok(service.setTheme(theme));
     }
 
     @PostMapping("/{username}/level")
     public ResponseEntity<UserProgress> setLevel(
             @PathVariable String username,
             @RequestParam int level) {
-        return ResponseEntity.ok(service.setLevel(username, level));
+        return ResponseEntity.ok(service.setLevel(level));
     }
 }

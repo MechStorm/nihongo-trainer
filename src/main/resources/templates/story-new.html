@@ -17,7 +17,7 @@
         <div th:if="${errorMsg}" class="alert-info" th:text="${errorMsg}"></div>
 
         <div class="card story-gen-card">
-            <form method="post" action="/stories/generate" id="generate-form">
+            <form method="post" th:action="@{/stories/generate}" id="generate-form">
                 <div class="story-gen-field">
                     <label for="topic-select">Topic</label>
                     <select id="topic-select" name="topic" class="story-gen-select">

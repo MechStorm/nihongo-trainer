@@ -60,6 +60,7 @@ public class StoryService {
     private final WordRepository wordRepository;
     private final CategoryRepository categoryRepository;
     private final UserProgressService userProgressService;
+    private final CurrentUserService currentUserService;
     private final ObjectMapper objectMapper;
 
     public StoryService(LlmClient llmClient,
@@ -68,6 +69,7 @@ public class StoryService {
                         WordRepository wordRepository,
                         CategoryRepository categoryRepository,
                         UserProgressService userProgressService,
+                        CurrentUserService currentUserService,
                         ObjectMapper objectMapper) {
         this.llmClient = llmClient;
         this.storyRepository = storyRepository;
@@ -75,6 +77,7 @@ public class StoryService {
         this.wordRepository = wordRepository;
         this.categoryRepository = categoryRepository;
         this.userProgressService = userProgressService;
+        this.currentUserService = currentUserService;
         this.objectMapper = objectMapper.copy()
                 .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
@@ -116,7 +119,10 @@ public class StoryService {
 
         validateDto(dto);
 
+        AppUser owner = currentUserService.current();
+
         Story story = new Story();
+        story.setOwner(owner);
         story.setTitle(dto.getTitle());
         story.setBody(dto.getBody());
         story.setTopic(topic);
@@ -166,7 +172,8 @@ public class StoryService {
 
     @Transactional
     public List<StoryListItemDto> list() {
-        return storyRepository.findAllByOrderByGeneratedAtDesc().stream()
+        AppUser owner = currentUserService.current();
+        return storyRepository.findAllByOwnerOrderByGeneratedAtDesc(owner).stream()
                 .map(s -> new StoryListItemDto(s.getId(), s.getTitle(), s.getTopic(),
                         s.getDifficultyLevel(), s.getGeneratedAt()))
                 .toList();
@@ -174,9 +181,12 @@ public class StoryService {
 
     @Transactional
     public Story findOne(Long id) {
-        Story story = storyRepository.findById(id)
+        AppUser owner = currentUserService.current();
+        Story story = storyRepository.findByOwnerAndId(owner, id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Story not found: " + id));
+        // Force-init lazy List collections under @Transactional (multiple @OneToMany List<>
+        // → cannot use @EntityGraph: MultipleBagFetchException).
         story.getVocab().size();
         story.getQuestions().size();
         story.getFurigana().size();
@@ -185,7 +195,8 @@ public class StoryService {
 
     @Transactional
     public QuizResultDto submitQuiz(Long storyId, QuizSubmissionDto submission) {
-        Story story = storyRepository.findById(storyId)
+        AppUser owner = currentUserService.current();
+        Story story = storyRepository.findByOwnerAndId(owner, storyId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Story not found: " + storyId));
         story.getQuestions().size();
@@ -212,7 +223,8 @@ public class StoryService {
 
     @Transactional
     public void deleteStory(Long id) {
-        Story story = storyRepository.findById(id)
+        AppUser owner = currentUserService.current();
+        Story story = storyRepository.findByOwnerAndId(owner, id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Story not found: " + id));
         storyRepository.delete(story);
@@ -220,36 +232,51 @@ public class StoryService {
 
     @Transactional
     public Long regenerate(Long oldId, String topic, int level) {
-        storyRepository.findById(oldId)
+        AppUser owner = currentUserService.current();
+        storyRepository.findByOwnerAndId(owner, oldId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Story not found: " + oldId));
 
         Long newId = generate(topic, level);
 
-        storyRepository.findById(oldId).ifPresent(storyRepository::delete);
+        storyRepository.findByOwnerAndId(owner, oldId).ifPresent(storyRepository::delete);
 
         return newId;
     }
 
     @Transactional
     public Long addVocabToDictionary(Long vocabId) {
+        AppUser owner = currentUserService.current();
+
         StoryVocab vocab = storyVocabRepository.findById(vocabId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Vocab not found: " + vocabId));
 
-        Optional<Word> existing = wordRepository.findFirstByJapanese(vocab.getJapanese());
+        // Owner-check the parent story (404 if not the current user's — do not leak existence).
+        Story parent = vocab.getStory();
+        if (parent == null || parent.getOwner() == null
+                || !parent.getOwner().getId().equals(owner.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Vocab not found: " + vocabId);
+        }
+
+        Optional<Word> existing = wordRepository.findFirstByOwnerAndJapanese(owner, vocab.getJapanese());
         if (existing.isPresent()) return null;
 
-        Category category = categoryRepository.findFirstByNameIgnoreCase("Stories")
-                .orElseGet(() -> categoryRepository.save(new Category("Stories", null)));
+        Category category = categoryRepository.findByOwnerAndNameIgnoreCase(owner, "Stories")
+                .orElseGet(() -> {
+                    Category c = new Category("Stories", null);
+                    c.setOwner(owner);
+                    return categoryRepository.save(c);
+                });
 
         // Story.difficultyLevel uses the same 1=N5..3=N3 numbering as the first three
         // slots of Word.difficulty_level (5-level JLPT scale), so it carries over directly.
         // Clamp to the valid Word range as a defensive guard against malformed stories.
-        int storyDiff = vocab.getStory() != null ? vocab.getStory().getDifficultyLevel() : 1;
+        int storyDiff = parent.getDifficultyLevel();
         if (storyDiff < 1 || storyDiff > 5) storyDiff = 1;
 
         Word word = new Word();
+        word.setOwner(owner);
         word.setJapanese(vocab.getJapanese());
         word.setRomaji(vocab.getRomaji());
         word.setTranslation(vocab.getTranslation());

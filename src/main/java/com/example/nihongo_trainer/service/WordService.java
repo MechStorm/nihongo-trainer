@@ -1,6 +1,7 @@
 package com.example.nihongo_trainer.service;
 
 import com.example.nihongo_trainer.dto.WordDto;
+import com.example.nihongo_trainer.entity.AppUser;
 import com.example.nihongo_trainer.entity.Category;
 import com.example.nihongo_trainer.entity.Tag;
 import com.example.nihongo_trainer.entity.Word;
@@ -15,8 +16,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -33,6 +36,7 @@ public class WordService {
     private final CategoryRepository categoryRepository;
     private final UserProgressService userProgressService;
     private final TagService tagService;
+    private final CurrentUserService currentUserService;
 
     // Fix: configurable upload path via application.yml
     @Value("${app.upload-dir:uploads}")
@@ -42,20 +46,24 @@ public class WordService {
     public WordService(WordRepository wordRepository,
                        CategoryRepository categoryRepository,
                        UserProgressService userProgressService,
-                       TagService tagService) {
+                       TagService tagService,
+                       CurrentUserService currentUserService) {
         this.wordRepository = wordRepository;
         this.categoryRepository = categoryRepository;
         this.userProgressService = userProgressService;
         this.tagService = tagService;
+        this.currentUserService = currentUserService;
     }
 
     public List<Word> getAllWords() {
-        return wordRepository.findAll();
+        return wordRepository.findAllByOwner(currentUserService.current());
     }
 
     @Transactional
     public Word addWord(WordDto wordDto) {
+        AppUser owner = currentUserService.current();
         Word word = new Word();
+        word.setOwner(owner);
         word.setJapanese(wordDto.getJapanese());
         word.setRomaji(wordDto.getRomaji());
         word.setTranslation(wordDto.getTranslation());
@@ -66,8 +74,8 @@ public class WordService {
         }
 
         if (wordDto.getCategoryId() != null) {
-            Category category = categoryRepository.findById(wordDto.getCategoryId())
-                    .orElseThrow(() -> new RuntimeException("Category not found"));
+            Category category = categoryRepository.findByOwnerAndId(owner, wordDto.getCategoryId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
             word.setCategory(category);
         }
 
@@ -83,7 +91,8 @@ public class WordService {
 
     @Transactional
     public Word getWordById(Long id) {
-        Word word = wordRepository.findById(id).orElseThrow(() -> new RuntimeException("Word not found"));
+        Word word = wordRepository.findByOwnerAndId(currentUserService.current(), id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Word not found"));
         // Force initialization of lazy associations so they survive outside the session
         if (word.getCategory() != null) {
             word.getCategory().getName();
@@ -94,8 +103,9 @@ public class WordService {
 
     @Transactional
     public Word updateWord(WordDto wordDto, MultipartFile image, boolean deleteImage) {
-        Word word = wordRepository.findById(wordDto.getId())
-                .orElseThrow(() -> new RuntimeException("Word not found"));
+        AppUser owner = currentUserService.current();
+        Word word = wordRepository.findByOwnerAndId(owner, wordDto.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Word not found"));
 
         word.setJapanese(wordDto.getJapanese());
         word.setRomaji(wordDto.getRomaji());
@@ -107,7 +117,8 @@ public class WordService {
         }
 
         if (wordDto.getCategoryId() != null) {
-            Category category = categoryRepository.findById(wordDto.getCategoryId()).orElseThrow();
+            Category category = categoryRepository.findByOwnerAndId(owner, wordDto.getCategoryId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
             word.setCategory(category);
         } else {
             word.setCategory(null);
@@ -139,11 +150,12 @@ public class WordService {
 
     @Transactional
     public void deleteWord(Long id) {
-        Word word = wordRepository.findById(id).orElseThrow(() -> new RuntimeException("Word not found"));
+        Word word = wordRepository.findByOwnerAndId(currentUserService.current(), id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Word not found"));
         if (word.getImagePath() != null) {
             deleteImageFile(word.getImagePath());
         }
-        wordRepository.deleteById(id);
+        wordRepository.delete(word);
     }
 
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("png", "jpg", "jpeg", "webp", "gif");
@@ -184,17 +196,19 @@ public class WordService {
         }
     }
 
+    @Transactional
     public Page<WordDto> searchWords(String query, String sortField, Sort.Direction direction, Pageable pageable) {
         if (query == null || query.trim().isEmpty()) {
             return new PageImpl<>(Collections.emptyList(), pageable, 0);
         }
         Pageable sortedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(direction, sortField));
-        return wordRepository.searchWords(query, sortedPageable).map(WordMapper::toDto);
+        return wordRepository.searchWordsByOwner(currentUserService.current(), query, sortedPageable)
+                .map(WordMapper::toDto);
     }
 
     @Transactional
     public Optional<WordDto> getRandomWord() {
-        return wordRepository.findRandom().map(WordMapper::toDto);
+        return wordRepository.findRandomByOwner(currentUserService.current().getId()).map(WordMapper::toDto);
     }
 
     @Transactional
@@ -202,7 +216,7 @@ public class WordService {
                                   String sortField, Sort.Direction direction, Pageable pageable) {
         Pageable sortedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(direction, sortField));
 
-        Specification<Word> spec = Specification.where(null);
+        Specification<Word> spec = Specification.where(WordSpecs.byOwner(currentUserService.current()));
         if ("none".equals(categoryId)) {
             spec = spec.and(WordSpecs.noCategory());
         } else if (categoryId != null && !categoryId.isEmpty()) {
@@ -220,23 +234,27 @@ public class WordService {
         return wordPage.map(WordMapper::toDto);
     }
 
+    @Transactional
     public List<WordDto> autocomplete(String term) {
         if (term == null || term.trim().isEmpty()) return Collections.emptyList();
-        return wordRepository.findWordByTerm(term).stream()
+        return wordRepository.findWordByOwnerAndTerm(currentUserService.current(), term).stream()
                 .map(WordMapper::toDto)
                 .limit(5)
                 .collect(Collectors.toList());
     }
 
+    @Transactional
     public List<WordDto> getAllWordsForFlashCards() {
-        return wordRepository.findAll().stream()
+        return wordRepository.findAllByOwner(currentUserService.current()).stream()
                 .map(WordMapper::toDto)
                 .collect(Collectors.toList());
     }
 
+    @Transactional
     public List<WordDto> getDueForFlashcards() {
         return wordRepository
-                .findByNextReviewAtLessThanEqualOrderByNextReviewAtAsc(LocalDateTime.now())
+                .findByOwnerAndNextReviewAtLessThanEqualOrderByNextReviewAtAsc(
+                        currentUserService.current(), LocalDateTime.now())
                 .stream()
                 .map(WordMapper::toDto)
                 .collect(Collectors.toList());
@@ -244,8 +262,8 @@ public class WordService {
 
     @Transactional
     public Word recordReview(Long id, int grade) {
-        Word w = wordRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Word not found"));
+        Word w = wordRepository.findByOwnerAndId(currentUserService.current(), id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Word not found"));
 
         float ef = w.getEaseFactor() == null ? 2.5f : w.getEaseFactor();
         int n = w.getRepetitionCount() == null ? 0 : w.getRepetitionCount();

@@ -22,15 +22,18 @@ public class QuizService {
     public static final String DIRECTION_EN_JP = "EN_JP";
 
     private final WordRepository wordRepository;
+    private final CurrentUserService currentUserService;
 
-    public QuizService(WordRepository wordRepository) {
+    public QuizService(WordRepository wordRepository, CurrentUserService currentUserService) {
         this.wordRepository = wordRepository;
+        this.currentUserService = currentUserService;
     }
 
     public List<QuizQuestionDto> generate(int length) {
         if (length < 1) length = DEFAULT_LENGTH;
 
-        List<Word> pool = new ArrayList<>(wordRepository.findAll(PageRequest.of(0, 200)).getContent());
+        List<Word> pool = new ArrayList<>(
+                wordRepository.findAllByOwner(currentUserService.current(), PageRequest.of(0, 200)).getContent());
         if (pool.size() < 4) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                     "Need at least 4 words in the dictionary to start a quiz");

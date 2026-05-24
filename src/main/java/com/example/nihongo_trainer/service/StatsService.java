@@ -22,20 +22,23 @@ public class StatsService {
     private static final ZoneId ZONE = ZoneId.of("Europe/Moscow");
 
     private final ActivityEventRepository repo;
+    private final CurrentUserService currentUserService;
 
-    public StatsService(ActivityEventRepository repo) {
+    public StatsService(ActivityEventRepository repo, CurrentUserService currentUserService) {
         this.repo = repo;
+        this.currentUserService = currentUserService;
     }
 
     public Map<LocalDate, Integer> dailyXp(int days) {
         if (days < 1) days = 1;
+        Long ownerId = currentUserService.current().getId();
         LocalDate today = LocalDate.now(ZONE);
         LocalDate from = today.minusDays(days - 1L);
         Map<LocalDate, Integer> result = new LinkedHashMap<>();
         for (int i = 0; i < days; i++) {
             result.put(from.plusDays(i), 0);
         }
-        for (Object[] row : repo.sumXpByDay(from.atStartOfDay())) {
+        for (Object[] row : repo.sumXpByDayByOwner(ownerId, from.atStartOfDay())) {
             LocalDate day = toLocalDate(row[0]);
             int sum = ((Number) row[1]).intValue();
             if (day != null && result.containsKey(day)) {
@@ -47,11 +50,12 @@ public class StatsService {
 
     public Map<ActivityType, Integer> typeBreakdown(int days) {
         if (days < 1) days = 1;
+        Long ownerId = currentUserService.current().getId();
         LocalDate today = LocalDate.now(ZONE);
         LocalDateTime since = today.minusDays(days - 1L).atStartOfDay();
         Map<ActivityType, Integer> result = new EnumMap<>(ActivityType.class);
         for (ActivityType t : ActivityType.values()) result.put(t, 0);
-        for (Object[] row : repo.sumXpByType(since)) {
+        for (Object[] row : repo.sumXpByTypeByOwner(ownerId, since)) {
             ActivityType t = parseType((String) row[0]);
             int sum = ((Number) row[1]).intValue();
             result.merge(t, sum, Integer::sum);
@@ -61,6 +65,7 @@ public class StatsService {
 
     public List<List<DayCell>> heatmap(int weeks) {
         if (weeks < 1) weeks = 12;
+        Long ownerId = currentUserService.current().getId();
         LocalDate today = LocalDate.now(ZONE);
         // Anchor the rightmost column on the current week's Monday so today
         // appears in the last column.
@@ -69,7 +74,7 @@ public class StatsService {
         LocalDateTime since = firstMonday.atStartOfDay();
 
         Map<LocalDate, Integer> byDay = new HashMap<>();
-        for (Object[] row : repo.sumXpByDay(since)) {
+        for (Object[] row : repo.sumXpByDayByOwner(ownerId, since)) {
             LocalDate day = toLocalDate(row[0]);
             int sum = ((Number) row[1]).intValue();
             if (day != null) byDay.put(day, sum);

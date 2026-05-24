@@ -1,5 +1,6 @@
 package com.example.nihongo_trainer.service;
 
+import com.example.nihongo_trainer.entity.AppUser;
 import com.example.nihongo_trainer.entity.Tag;
 import com.example.nihongo_trainer.repository.TagRepository;
 import jakarta.transaction.Transactional;
@@ -17,9 +18,11 @@ import java.util.stream.Collectors;
 public class TagService {
 
     private final TagRepository tagRepository;
+    private final CurrentUserService currentUserService;
 
-    public TagService(TagRepository tagRepository) {
+    public TagService(TagRepository tagRepository, CurrentUserService currentUserService) {
         this.tagRepository = tagRepository;
+        this.currentUserService = currentUserService;
     }
 
     public static String normalize(String raw) {
@@ -37,28 +40,38 @@ public class TagService {
     public Tag findOrCreate(String rawName) {
         String name = normalize(rawName);
         if (name == null) return null;
-        return tagRepository.findByNameIgnoreCase(name)
-                .orElseGet(() -> tagRepository.save(new Tag(name)));
+        return findOrCreateForOwner(currentUserService.current(), name);
     }
 
     @Transactional
     public Set<Tag> parseCsv(String csv) {
         if (csv == null || csv.isBlank()) return new HashSet<>();
+        AppUser owner = currentUserService.current();
         return Arrays.stream(csv.split(","))
                 .map(TagService::normalize)
                 .filter(n -> n != null && !n.isBlank())
                 .distinct()
-                .map(n -> tagRepository.findByNameIgnoreCase(n)
-                        .orElseGet(() -> tagRepository.save(new Tag(n))))
+                .map(n -> findOrCreateForOwner(owner, n))
                 .collect(Collectors.toSet());
     }
 
     public List<String> autocomplete(String term, int limit) {
         if (term == null || term.isBlank()) return List.of();
         String normalized = term.trim().toLowerCase(Locale.ROOT);
-        return tagRepository.findByNamePrefix(normalized, PageRequest.of(0, Math.max(1, limit)))
+        return tagRepository.findByOwnerAndNamePrefix(
+                        currentUserService.current(), normalized, PageRequest.of(0, Math.max(1, limit)))
                 .stream()
                 .map(Tag::getName)
                 .toList();
+    }
+
+    /** Owner-scoped get-or-create for an already-normalized tag name. */
+    private Tag findOrCreateForOwner(AppUser owner, String normalizedName) {
+        return tagRepository.findByOwnerAndNameIgnoreCase(owner, normalizedName)
+                .orElseGet(() -> {
+                    Tag t = new Tag(normalizedName);
+                    t.setOwner(owner);
+                    return tagRepository.save(t);
+                });
     }
 }

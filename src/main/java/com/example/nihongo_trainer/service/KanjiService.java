@@ -1,6 +1,7 @@
 package com.example.nihongo_trainer.service;
 
 import com.example.nihongo_trainer.dto.KanjiNeighborsDto;
+import com.example.nihongo_trainer.entity.AppUser;
 import com.example.nihongo_trainer.entity.Category;
 import com.example.nihongo_trainer.entity.Kanji;
 import com.example.nihongo_trainer.entity.Word;
@@ -22,17 +23,23 @@ public class KanjiService {
     private final KanjiRepository repo;
     private final WordRepository wordRepository;
     private final CategoryRepository categoryRepository;
+    private final CurrentUserService currentUserService;
 
     public KanjiService(KanjiRepository repo,
                         WordRepository wordRepository,
-                        CategoryRepository categoryRepository) {
+                        CategoryRepository categoryRepository,
+                        CurrentUserService currentUserService) {
         this.repo = repo;
         this.wordRepository = wordRepository;
         this.categoryRepository = categoryRepository;
+        this.currentUserService = currentUserService;
     }
 
     public record AddToDictResult(Long wordId, boolean alreadyExisted) {}
 
+    // NOTE: Kanji catalog (kanji table) and times_drawn / last_score / last_drawn_at are GLOBAL/shared
+    // across all users by design for F0. listByLevel / findNeighbors / recordSuccessfulDraw stay owner-unaware.
+    // TODO: per-user kanji progress (user_kanji_progress table) — F0+ if needed.
     @Transactional
     public Optional<Kanji> recordSuccessfulDraw(Long kanjiId, double score) {
         if (kanjiId == null) return Optional.empty();
@@ -95,16 +102,21 @@ public class KanjiService {
 
     @Transactional
     public AddToDictResult addToUserDictionary(Long kanjiId) {
+        AppUser owner = currentUserService.current();
         Kanji k = repo.findById(kanjiId)
                 .orElseThrow(() -> new IllegalArgumentException("Kanji not found: " + kanjiId));
 
-        Optional<Word> existing = wordRepository.findFirstByJapanese(k.getCharacter());
+        Optional<Word> existing = wordRepository.findFirstByOwnerAndJapanese(owner, k.getCharacter());
         if (existing.isPresent()) {
             return new AddToDictResult(existing.get().getId(), true);
         }
 
-        Category category = categoryRepository.findFirstByNameIgnoreCase(DEFAULT_CATEGORY)
-                .orElseGet(() -> categoryRepository.save(new Category(DEFAULT_CATEGORY, null)));
+        Category category = categoryRepository.findByOwnerAndNameIgnoreCase(owner, DEFAULT_CATEGORY)
+                .orElseGet(() -> {
+                    Category c = new Category(DEFAULT_CATEGORY, null);
+                    c.setOwner(owner);
+                    return categoryRepository.save(c);
+                });
 
         Word w = new Word();
         w.setJapanese(k.getCharacter());
@@ -112,6 +124,7 @@ public class KanjiService {
         w.setTranslation(k.getMeanings());
         w.setCategory(category);
         w.setDifficultyLevel(jlptToDifficulty(k.getJlptLevel()));
+        w.setOwner(owner);
         Word saved = wordRepository.save(w);
         return new AddToDictResult(saved.getId(), false);
     }

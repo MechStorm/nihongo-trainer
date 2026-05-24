@@ -1,9 +1,11 @@
 package com.example.nihongo_trainer.service.search;
 
+import com.example.nihongo_trainer.entity.AppUser;
 import com.example.nihongo_trainer.entity.Story;
 import com.example.nihongo_trainer.entity.StoryVocab;
 import com.example.nihongo_trainer.repository.StoryRepository;
 import com.example.nihongo_trainer.repository.StoryVocabRepository;
+import com.example.nihongo_trainer.service.CurrentUserService;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
@@ -18,11 +20,14 @@ public class StorySearchSource implements SearchSource {
 
     private final StoryRepository storyRepository;
     private final StoryVocabRepository storyVocabRepository;
+    private final CurrentUserService currentUserService;
 
     public StorySearchSource(StoryRepository storyRepository,
-                              StoryVocabRepository storyVocabRepository) {
+                              StoryVocabRepository storyVocabRepository,
+                              CurrentUserService currentUserService) {
         this.storyRepository = storyRepository;
         this.storyVocabRepository = storyVocabRepository;
+        this.currentUserService = currentUserService;
     }
 
     @Override
@@ -31,11 +36,12 @@ public class StorySearchSource implements SearchSource {
     @Override
     @Transactional
     public List<SearchHit> search(String query, int limit) {
+        AppUser owner = currentUserService.current();
         Map<Long, SearchHit> seen = new LinkedHashMap<>();
 
         List<Story> byText = storyRepository
-                .findByTitleContainingIgnoreCaseOrBodyContainingIgnoreCase(
-                        query, query, PageRequest.of(0, limit));
+                .findByOwnerAndTitleContainingIgnoreCaseOrOwnerAndBodyContainingIgnoreCase(
+                        owner, query, owner, query, PageRequest.of(0, limit));
         for (Story s : byText) {
             if (!seen.containsKey(s.getId())) {
                 seen.put(s.getId(), toHit(s, snippet(s.getBody())));
@@ -43,11 +49,16 @@ public class StorySearchSource implements SearchSource {
         }
 
         if (seen.size() < limit) {
+            // StoryVocab has no owner-aware finder; filter by parent story owner in Java.
             List<StoryVocab> byVocab = storyVocabRepository
                     .findByJapaneseContainingIgnoreCaseOrTranslationContainingIgnoreCase(
                             query, query, PageRequest.of(0, limit));
             for (StoryVocab v : byVocab) {
                 Story s = v.getStory();
+                if (s == null || s.getOwner() == null
+                        || !s.getOwner().getId().equals(owner.getId())) {
+                    continue;
+                }
                 if (!seen.containsKey(s.getId())) {
                     String snip = v.getJapanese() + " — " + v.getTranslation();
                     seen.put(s.getId(), toHit(s, snip));

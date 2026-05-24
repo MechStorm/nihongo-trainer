@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{layout :: head(~{::styles})}"></head>
+<body>
+<th:block th:fragment="styles">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</th:block>
+
+<header th:replace="~{layout :: header}"></header>
+<div th:replace="~{layout :: layout(~{::scripts})}">
+    <div th:fragment="content" class="container">
+        <div class="auth-container">
+            <h1 class="page-title">Create account</h1>
+
+            <div id="auth-error" class="alert-error" hidden></div>
+
+            <form id="register-form" class="auth-form">
+                <label>
+                    <span>Display name</span>
+                    <input type="text" name="displayName" maxlength="100">
+                </label>
+                <label>
+                    <span>Email</span>
+                    <input type="email" name="email" required>
+                </label>
+                <label>
+                    <span>Password</span>
+                    <input type="password" name="password" required minlength="8">
+                </label>
+                <button type="submit" class="btn btn-primary">Create account</button>
+            </form>
+
+            <p class="auth-link">
+                Already have an account? <a th:href="@{/login}">Sign in</a>.
+            </p>
+        </div>
+    </div>
+</div>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/js/auth.js}"></script>
+</th:block>
+</body>
+</html>
